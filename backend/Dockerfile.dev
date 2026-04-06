@@ -1,0 +1,12 @@
+FROM golang:1.22-alpine
+WORKDIR /app
+
+# Install Air for hot reloading
+RUN go install github.com/air-verse/air@latest
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Files are mounted via volumes
+# Run Air to watch for file changes and rebuild
+CMD ["air", "-c", ".air.toml"]

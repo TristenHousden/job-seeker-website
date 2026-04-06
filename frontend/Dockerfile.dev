@@ -1,0 +1,9 @@
+FROM node:20-alpine
+WORKDIR /app
+
+# Copy package files and install dependencies
+COPY package*.json ./
+RUN npm install
+
+# The rest of the files are mounted via docker-compose volumes
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
