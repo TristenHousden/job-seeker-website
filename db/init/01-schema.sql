@@ -95,9 +95,29 @@ CREATE TABLE jobs (
     job_embedding vector(4096),   -- Full job embedding for Top-K recommendations
     
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Job Listing Expiry Management
+    -- end_date: When the job listing expires. Jobs auto-deactivate after this date but can be manually reactivated.
+    -- is_active: Manual override flag. Set to FALSE to deactivate immediately, TRUE to reactivate.
+    -- Note: Application logic should check both end_date and is_active when filtering active jobs:
+    --   A job is active if: is_active = TRUE AND (end_date IS NULL OR end_date > NOW())
+    end_date TIMESTAMP WITH TIME ZONE,
     is_active BOOLEAN DEFAULT TRUE
 );
 
+
+-- AUDIT LOGGING
+-- Comprehensive audit trail for all entity changes (INSERT, UPDATE, DELETE)
+-- Tracks: action type, timestamp, user performing action, entity type and ID, and changed fields
+CREATE TABLE audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    action VARCHAR(10) NOT NULL CHECK (action IN ('INSERT', 'UPDATE', 'DELETE')),
+    table_name VARCHAR(255) NOT NULL,
+    entity_id UUID NOT NULL,
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    changed_fields JSONB, -- NULL for INSERT/DELETE, contains field changes for UPDATE
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
 
 -- INDEXES FOR PERFORMANCE
 
@@ -118,3 +138,10 @@ CREATE INDEX idx_job_embed ON jobs USING hnsw (job_embedding vector_cosine_ops);
 -- GEOSPATIAL INDEXES (Fast Haversine Distance Search)
 CREATE INDEX idx_candidate_location ON candidate_profiles USING gist (ll_to_earth(latitude, longitude));
 CREATE INDEX idx_job_location ON jobs USING gist (ll_to_earth(latitude, longitude));
+
+-- Audit Logs Indexes (Efficient querying by table_name, entity_id, user_id, and time range)
+CREATE INDEX idx_audit_table_name ON audit_logs(table_name);
+CREATE INDEX idx_audit_entity_id ON audit_logs(entity_id);
+CREATE INDEX idx_audit_user_id ON audit_logs(user_id);
+CREATE INDEX idx_audit_created_at ON audit_logs(created_at);
+CREATE INDEX idx_audit_table_entity ON audit_logs(table_name, entity_id);
