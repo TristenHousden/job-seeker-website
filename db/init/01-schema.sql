@@ -13,7 +13,7 @@ CREATE TYPE user_role AS ENUM ('candidate', 'employer');
 CREATE TYPE work_mode AS ENUM ('Remote', 'On-site', 'Hybrid');
 CREATE TYPE education_level AS ENUM (
     'High School', 
-    'Associate Degree', 
+    'Diploma', 
     'Bachelors Degree', 
     'Masters Degree', 
     'PhD'
