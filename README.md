@@ -4,17 +4,17 @@
 
 This project is a containerized full-stack web application. It is set up for a seamless local development experience with **Hot Module Replacement (HMR)** for the frontend and **live-reloading** for the Go backend.
 
-## 🚀 Tech Stack
+## Tech Stack
 *   **Frontend:** React, Vite, TypeScript/JavaScript
 *   **Backend:** Go (Golang)
-*   **Database:** PostgreSQL with `pgvector` extension for semantic search of jobs
-*   **Cache:** Redis
+*   **Database:** PostgreSQL with `pgvector` extension for semantic search of jobs, and `pg_trgm` for fuzzy name searching
+*   **Cache:** Redis for fast vector lookup, and jwt
 *   **Reverse Proxy:** Nginx
 *   **Infrastructure:** Docker & Docker Compose
 
 ---
 
-## 📋 Prerequisites
+## Prerequisites
 You only need one tool installed on your machine to run this entire stack:
 *   [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine + Docker Compose)
 
@@ -22,7 +22,7 @@ You only need one tool installed on your machine to run this entire stack:
 
 ---
 
-## 🛠️ Getting Started
+## Getting Started
 
 ### 1. Initialize the Go Live-Reloader (First time only)
 The backend uses `air` to watch for file changes and rebuild the Go app. If you don't already have an `.air.toml` file in your `backend/` directory, you need to generate one. 
@@ -50,7 +50,7 @@ Once the containers are running, Nginx handles routing everything on port 8000.
 
 ---
 
-## 💻 Development Workflow
+## Development Workflow
 
 This setup is optimized for developer experience:
 
@@ -59,9 +59,9 @@ This setup is optimized for developer experience:
 
 ---
 
-## 🗄️ Database & Seeding (pgvector)
+## Database & Seeding (pgvector)
 
-The Postgres database automatically initializes with the `pgvector` extension and your dummy data when it is created for the very first time.
+The Postgres database automatically initializes with the extensions and your dummy data when it is created for the very first time.
 
 ### Connection Details
 You can connect your local GUI tools (DBeaver, pgAdmin, TablePlus) using:
@@ -84,13 +84,13 @@ docker-compose up -d
 
 ---
 
-## 📍 Port Mapping Reference
+## Port Mapping Reference
 
 If you need to bypass Nginx or connect to a service directly, here are the exposed ports:
 
 | Service | Container Port | Localhost Port | Notes |
 | :--- | :--- | :--- | :--- |
-| **Nginx** | 80 | `80` | Main entry point |
+| **Nginx** | 8000 | `8000` | Main entry point |
 | **Frontend** | 5173 | `5173` | Vite Dev Server |
 | **Backend** | 8080 | *(Internal)* | Only accessible via `localhost/api` |
 | **Postgres** | 5432 | `5432` | DB with pgvector |
@@ -98,7 +98,7 @@ If you need to bypass Nginx or connect to a service directly, here are the expos
 
 ---
 
-## 🆘 Troubleshooting
+## Troubleshooting
 
 *   **Frontend isn't hot-reloading:** 
     Ensure `CHOKIDAR_USEPOLLING=true` is in your Docker Compose file, and your `vite.config.ts` includes `server: { watch: { usePolling: true } }`. This is often required for Docker on Windows/WSL or macOS.
