@@ -1,0 +1,687 @@
+openapi: 3.0.3
+info:
+  title: Intelligent Talent Matching API
+  description: >
+    API for a job search platform featuring semantic matching (pgvector), 
+    fuzzy title search (pg_trgm), and geographic radius search.
+    Authentication uses JWT tokens stored in Redis; call /auth/logout to invalidate.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000/api
+    description: Local development server (via Nginx proxy)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # --- Auth ---
+    UserSignup:
+      type: object
+      required: [email, password, role]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password, minLength: 8 }
+        role: { type: string, enum: [candidate, employer] }
+
+    UserLogin:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+
+    TokenResponse:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        tokenType: { type: string, example: Bearer }
+        expiresIn: { type: integer, example: 3600 }
+
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+
+    # --- Profile ---
+    CandidateProfile:
+      type: object
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        fullName: { type: string }
+        phone: { type: string }
+        education: { $ref: '#/components/schemas/EducationLevel' }
+        major: { type: string }
+        yearsOfExperience: { type: integer }
+        skills: { type: array, items: { type: string } }
+        resumeFileUrl: { type: string, format: uri, readOnly: true }
+        locationName: { type: string }
+        latitude: { type: number, format: float }
+        longitude: { type: number, format: float }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+
+    CompanyProfile:
+      type: object
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        companyName: { type: string }
+        description: { type: string }
+        website: { type: string, format: uri }
+        createdAt: { type: string, format: date-time, readOnly: true }
+
+    # --- Jobs ---
+    JobRequest:
+      type: object
+      required: [title, description, requiredEducation, workMode]
+      properties:
+        title: { type: string }
+        standardTitleId: { type: integer, description: "Optional link to a standard_job_titles entry (from /titles/search)" }
+        description: { type: string }
+        requiredEducation: { $ref: '#/components/schemas/EducationLevel' }
+        requiredSkills: { type: array, items: { type: string } }
+        yearsOfExperience: { type: integer, default: 0 }
+        workMode: { type: string, enum: [Remote, On-site, Hybrid] }
+        locationName: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+
+    JobResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        companyId: { type: string, format: uuid, readOnly: true }
+        title: { type: string }
+        standardTitleId: { type: integer }
+        description: { type: string }
+        requiredEducation: { $ref: '#/components/schemas/EducationLevel' }
+        requiredSkills: { type: array, items: { type: string } }
+        yearsOfExperience: { type: integer }
+        workMode: { type: string, enum: [Remote, On-site, Hybrid] }
+        locationName: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        distanceKm: { type: number, description: "Only returned in geo searches" }
+        isActive: { type: boolean, readOnly: true }
+        createdAt: { type: string, format: date-time, readOnly: true }
+
+    # --- Enums ---
+    EducationLevel:
+      type: string
+      enum: ['High School', 'Diploma', 'Bachelors Degree', 'Masters Degree', 'PhD']
+
+    # --- Errors ---
+    ErrorResponse:
+      type: object
+      properties:
+        error: { type: string, example: unauthorized }
+        message: { type: string, example: Missing or invalid token }
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ==========================================
+  # AUTHENTICATION
+  # ==========================================
+  /auth/signup:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserSignup' }
+      responses:
+        '201': { description: User created }
+        '400':
+          description: Validation error (e.g. email already taken, weak password)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Login and receive JWT (stored in Redis on the server)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserLogin' }
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '401':
+          description: Invalid email or password
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Invalidate the current JWT (deletes it from Redis)
+      responses:
+        '204': { description: Logged out successfully, token invalidated in Redis }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Exchange a refresh token for a new access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200':
+          description: New access token issued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '401':
+          description: Refresh token is invalid or expired
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  # ==========================================
+  # METADATA (Fuzzy Job Titles)
+  # ==========================================
+  /titles/search:
+    get:
+      tags: [Metadata]
+      summary: Fuzzy search 80k standard job titles (Postgres Trigram)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+          description: Part of a title (handles typos)
+      responses:
+        '200':
+          description: List of matching standard titles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    title: { type: string }
+        '400':
+          description: Missing query parameter
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  # ==========================================
+  # JOBS (Search, CRUD & Recommendations)
+  # ==========================================
+  /jobs:
+    get:
+      tags: [Jobs]
+      summary: Search jobs with filters, semantic title matching, and geolocation
+      parameters:
+        - name: q
+          in: query
+          description: Semantic title search (e.g. "Software Engineer")
+          schema: { type: string }
+        - name: keyword
+          in: query
+          description: Keyword search in job description (Full Text Search)
+          schema: { type: string }
+        - name: workMode
+          in: query
+          description: Filter by work mode
+          schema: { type: string, enum: [Remote, On-site, Hybrid] }
+        - name: education
+          in: query
+          description: Filter by minimum required education level
+          schema: { $ref: '#/components/schemas/EducationLevel' }
+        - name: minExperience
+          in: query
+          description: Filter by minimum years of experience required
+          schema: { type: integer }
+        - name: lat
+          in: query
+          schema: { type: number }
+        - name: lng
+          in: query
+          schema: { type: number }
+        - name: radius
+          in: query
+          description: Radius in KM for geo search
+          schema: { type: integer, default: 50 }
+      responses:
+        '200':
+          description: List of matching jobs
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/JobResponse' } }
+        '204': { description: No jobs matched the search criteria }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+    post:
+      tags: [Jobs]
+      summary: Post a new job (Employer only; role=employer required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobRequest' }
+      responses:
+        '201':
+          description: Job created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        '400':
+          description: Validation error in job data
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not an employer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /jobs/recommendations:
+    get:
+      tags: [Jobs]
+      summary: Get Top-10 recommended jobs for the logged-in candidate (Vector Similarity; role=candidate required)
+      responses:
+        '200':
+          description: Up to 10 recommended jobs ranked by similarity to candidate profile
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/JobResponse' } }
+        '204': { description: No recommendations available (profile may be incomplete) }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not a candidate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /jobs/{jobId}:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+
+    get:
+      tags: [Jobs]
+      summary: Get a single job posting by ID
+      responses:
+        '200':
+          description: Job details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+    put:
+      tags: [Jobs]
+      summary: Update a job posting (Employer only; must own the job)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobRequest' }
+      responses:
+        '200':
+          description: Updated job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller does not own this job posting
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+    delete:
+      tags: [Jobs]
+      summary: Delete (deactivate) a job posting (Employer only; must own the job)
+      responses:
+        '204': { description: Job deactivated successfully }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller does not own this job posting
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  # ==========================================
+  # CANDIDATES (For Employers)
+  # ==========================================
+  /candidates:
+    get:
+      tags: [Candidates]
+      summary: Search and filter candidate profiles (Employer only; role=employer required)
+      parameters:
+        - name: q
+          in: query
+          description: Full-text search across candidate name and skills
+          schema: { type: string }
+        - name: skills
+          in: query
+          description: Comma-separated list of required skills (e.g. "Go,PostgreSQL")
+          schema: { type: string }
+        - name: minExperience
+          in: query
+          schema: { type: integer }
+        - name: education
+          in: query
+          schema: { $ref: '#/components/schemas/EducationLevel' }
+      responses:
+        '200':
+          description: List of matching candidate profiles
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CandidateProfile' } }
+        '204': { description: No candidates matched the search/filter criteria }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not an employer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /candidates/recommendations/{jobId}:
+    get:
+      tags: [Candidates]
+      summary: Get Top-10 best candidates for a specific job posting (Vector Similarity; role=employer required)
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Up to 10 candidates ranked by similarity to the job posting
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CandidateProfile' } }
+        '204': { description: No suitable candidates found for this job }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not an employer or does not own the job posting
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '404':
+          description: Job posting not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  # ==========================================
+  # PROFILES
+  # ==========================================
+  /profile/me:
+    get:
+      tags: [Profiles]
+      summary: Get the current user's profile
+      responses:
+        '200':
+          description: Current user's profile (shape depends on role)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/CandidateProfile'
+                  - $ref: '#/components/schemas/CompanyProfile'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /profile/candidate:
+    post:
+      tags: [Profiles]
+      summary: Create candidate profile for first-time setup (role=candidate required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CandidateProfile' }
+      responses:
+        '201':
+          description: Profile created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CandidateProfile' }
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not a candidate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '409':
+          description: Profile already exists; use PUT to update
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+    put:
+      tags: [Profiles]
+      summary: Update candidate profile (role=candidate required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CandidateProfile' }
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CandidateProfile' }
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not a candidate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /profile/candidate/resume:
+    post:
+      tags: [Profiles]
+      summary: Upload or replace candidate resume (role=candidate required)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF or DOCX resume file
+      responses:
+        '200':
+          description: Resume uploaded; returns the stored file URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resumeFileUrl: { type: string, format: uri }
+        '400':
+          description: Invalid or missing file
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not a candidate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /profile/employer:
+    post:
+      tags: [Profiles]
+      summary: Create employer/company profile for first-time setup (role=employer required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompanyProfile' }
+      responses:
+        '201':
+          description: Company profile created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyProfile' }
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not an employer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '409':
+          description: Profile already exists; use PUT to update
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+    put:
+      tags: [Profiles]
+      summary: Update employer/company profile (role=employer required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompanyProfile' }
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyProfile' }
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not an employer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
