@@ -52,7 +52,7 @@ CREATE TABLE candidate_profiles (
     longitude NUMERIC(9,6),
     
     -- Embeddings for Top-N Recommendation matching 
-    profile_embedding vector(4096), 
+    profile_embedding vector(1024), 
     
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -71,7 +71,7 @@ CREATE TABLE companies (
 CREATE TABLE standard_job_titles (
     id SERIAL PRIMARY KEY,
     title VARCHAR(255) UNIQUE NOT NULL,
-    title_embedding vector(4096) NOT NULL
+    title_embedding vector(1024) NOT NULL
 );
 
 -- Job Postings
@@ -98,7 +98,7 @@ CREATE TABLE jobs (
     search_vector tsvector GENERATED ALWAYS AS (to_tsvector('english', description)) STORED,
     
     -- Semantic Search Embeddings (Title embedding removed, handled by standard_job_titles)
-    job_embedding vector(4096),   -- Full job embedding for Top-K recommendations
+    job_embedding vector(1024),   -- Full job embedding for Top-K recommendations
     
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     
