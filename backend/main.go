@@ -1,39 +1,48 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
+
+	"job-seeker-api/internal/api"
+	"job-seeker-api/internal/handlers"
+
+	"github.com/gin-gonic/gin"
 )
 
+const defaultPort = "8080"
+
 func main() {
-	// Get port from environment or default to 8080
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8080"
+		port = defaultPort
 	}
 
-	// Health check endpoint
-	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+	router := newRouter()
+	api.RegisterHandlers(router, handlers.NewServer())
+
+	addr := fmt.Sprintf(":%s", port)
+	log.Printf("starting server on %s", addr)
+	if err := router.Run(addr); err != nil {
+		log.Fatalf("server error: %v", err)
+	}
+}
+
+func newRouter() *gin.Engine {
+	router := gin.New()
+	router.Use(gin.Logger(), gin.Recovery())
+
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(200, gin.H{"status": "ok"})
 	})
 
-	// API info endpoint
-	http.HandleFunc("/api", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{
+	router.GET("/api", func(c *gin.Context) {
+		c.JSON(200, gin.H{
 			"message": "Job Seeker API",
 			"version": "1.0.0",
 		})
 	})
 
-	// Start server
-	addr := fmt.Sprintf(":%s", port)
-	log.Printf("Starting server on %s", addr)
-	if err := http.ListenAndServe(addr, nil); err != nil {
-		log.Fatalf("Server error: %v", err)
-	}
+	return router
 }

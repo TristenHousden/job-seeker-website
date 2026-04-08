@@ -1,0 +1,4 @@
+package: api
+output: server.gen.go
+generate:
+  - gin
