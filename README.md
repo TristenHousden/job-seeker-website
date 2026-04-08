@@ -40,6 +40,12 @@ From the root of the project, run:
 ```bash
 docker-compose up --build
 ```
+
+or for now, since frontend doesn't exist, run:
+```bash
+docker compose up postgres redis backend nginx --no-deps --build
+```
+
 *   The `--build` flag ensures your frontend and backend Docker images are built fresh.
 *   To run in the background, append `-d` (e.g., `docker-compose up --build -d`).
 
