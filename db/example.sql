@@ -13,7 +13,7 @@
 /* ====================================================================
    INTELLIGENT TALENT MATCHING PLATFORM - QUERY CHEAT SHEET
    Note: Wherever you see '[VECTOR_ARRAY]', your backend should inject 
-   the actual 4096-dimension array obtained from your LLM embedding model.
+   the actual 1024-dimension array obtained from your embedding model.
 ==================================================================== */
 
 
