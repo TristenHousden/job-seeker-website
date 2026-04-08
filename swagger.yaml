@@ -63,7 +63,75 @@ components:
         locationName: { type: string }
         latitude: { type: number, format: float }
         longitude: { type: number, format: float }
+        jobSearchPreferences: { $ref: '#/components/schemas/JobSearchPreferences' }
+        questionnaireResponses: { $ref: '#/components/schemas/QuestionnaireResponses' }
         updatedAt: { type: string, format: date-time, readOnly: true }
+
+    JobSearchPreferences:
+      type: object
+      description: What the candidate is searching for (used for filtering and ranking).
+      properties:
+        desiredTitles:
+          type: array
+          items: { type: string }
+        preferredWorkModes:
+          type: array
+          items: { type: string, enum: [Remote, On-site, Hybrid] }
+        preferredLocationNames:
+          type: array
+          items: { type: string }
+        minSalary: { type: number }
+        maxSalary: { type: number }
+        keywords:
+          type: array
+          items: { type: string }
+      additionalProperties: true
+
+    QuestionnaireResponses:
+      type: object
+      additionalProperties: true
+      description: >
+        Alternative questionnaire answers (arbitrary keys/values). PUT /profile/candidate/questionnaire replaces the entire object.
+
+    ApplicationStatus:
+      type: string
+      enum: [pending, accepted, rejected, withdrawn]
+
+    Application:
+      type: object
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        jobId: { type: string, format: uuid }
+        candidateId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+
+    ApplicationWithJob:
+      allOf:
+        - $ref: '#/components/schemas/Application'
+        - type: object
+          required: [job]
+          properties:
+            job: { $ref: '#/components/schemas/JobResponse' }
+
+    ApplicationWithCandidate:
+      allOf:
+        - $ref: '#/components/schemas/Application'
+        - type: object
+          required: [candidate]
+          properties:
+            candidate: { $ref: '#/components/schemas/CandidateProfile' }
+
+    ApplicationStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [accepted, rejected, withdrawn]
+          description: >
+            Employers may set accepted or rejected. Candidates may set withdrawn on their own application only.
 
     CompanyProfile:
       type: object
@@ -419,6 +487,137 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
 
+  /jobs/{jobId}/applications:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+
+    get:
+      tags: [Applications]
+      summary: List applications for a job posting (Employer only; must own the job)
+      responses:
+        '200':
+          description: Applications with candidate profile for each row
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ApplicationWithCandidate' }
+        '204': { description: No applications yet }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not an employer or does not own this job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+    post:
+      tags: [Applications]
+      summary: Apply to this job (Candidate only; one application per job)
+      responses:
+        '201':
+          description: Application created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '400':
+          description: Already applied or job not accepting applications
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not a candidate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /applications/me:
+    get:
+      tags: [Applications]
+      summary: List the logged-in candidate's applications (with job details)
+      responses:
+        '200':
+          description: Applications with embedded job postings
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ApplicationWithJob' }
+        '204': { description: No applications yet }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not a candidate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /applications/{applicationId}:
+    parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+
+    patch:
+      tags: [Applications]
+      summary: Update application status (employer accepts/rejects; candidate may withdraw)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationStatusUpdate' }
+      responses:
+        '200':
+          description: Updated application
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '400':
+          description: Invalid status transition
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Not allowed to update this application
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '404':
+          description: Application not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
   # ==========================================
   # CANDIDATES (For Employers)
   # ==========================================
@@ -575,6 +774,42 @@ paths:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
         '403':
           description: Caller is not a candidate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /profile/candidate/questionnaire:
+    put:
+      tags: [Profiles]
+      summary: Replace the candidate questionnaire (JSON document) (role=candidate required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuestionnaireResponses' }
+      responses:
+        '200':
+          description: Questionnaire saved; returns current profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CandidateProfile' }
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Caller is not a candidate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '404':
+          description: Candidate profile not found
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }

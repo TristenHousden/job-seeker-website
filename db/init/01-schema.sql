@@ -18,6 +18,7 @@ CREATE TYPE education_level AS ENUM (
     'Masters Degree', 
     'PhD'
 );
+CREATE TYPE application_status AS ENUM ('pending', 'accepted', 'rejected', 'withdrawn');
 
 -- Base Users Table (Handles Authentication)
 CREATE TABLE users (
@@ -39,6 +40,11 @@ CREATE TABLE candidate_profiles (
     years_of_experience INT DEFAULT 0,
     skills TEXT[] DEFAULT '{}', 
     resume_file_url TEXT,
+
+    -- What the candidate is looking for (filters, titles, locations, etc. — consumed by search & ranking)
+    job_search_preferences JSONB NOT NULL DEFAULT '{}'::jsonb,
+    -- Structured alternative questionnaire (free-form JSON; shape defined by app/forms)
+    questionnaire_responses JSONB NOT NULL DEFAULT '{}'::jsonb,
     
     -- Geolocation Columns
     location_name VARCHAR(255),
@@ -105,6 +111,17 @@ CREATE TABLE jobs (
     is_active BOOLEAN DEFAULT TRUE
 );
 
+-- Job applications (candidate applies once per job; employer updates status)
+CREATE TABLE applications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    candidate_id UUID NOT NULL REFERENCES candidate_profiles(id) ON DELETE CASCADE,
+    job_id UUID NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    status application_status NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (candidate_id, job_id)
+);
+
 
 -- AUDIT LOGGING
 -- Comprehensive audit trail for all entity changes (INSERT, UPDATE, DELETE)
@@ -145,3 +162,7 @@ CREATE INDEX idx_audit_entity_id ON audit_logs(entity_id);
 CREATE INDEX idx_audit_user_id ON audit_logs(user_id);
 CREATE INDEX idx_audit_created_at ON audit_logs(created_at);
 CREATE INDEX idx_audit_table_entity ON audit_logs(table_name, entity_id);
+
+CREATE INDEX idx_applications_candidate ON applications(candidate_id);
+CREATE INDEX idx_applications_job ON applications(job_id);
+CREATE INDEX idx_applications_status ON applications(status);
