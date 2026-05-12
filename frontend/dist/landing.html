@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Talent Matching Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar navbar-light">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <span class="logo-icon">🧠</span>
+                <span>Intelligent Talent Matching Platform</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#" id="openSignInModal" onclick="openSignInModal(); return false;">Sign In</a></li>
+                <li><a href="#" id="openRegisterTypeModal" class="btn-primary">Get Started</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main id="landingPage" class="page active">
+        <section class="hero">
+            <div class="hero-container">
+                <div class="hero-section hero-seeker">
+                    <div class="hero-content">
+                        <h1>Find Your Dream Job</h1>
+                        <p>Discover opportunities from top companies. Apply in minutes and start your next adventure.</p>
+                        <div class="hero-features">
+                            <div class="feature-item">✓ Personalized recommendations</div>
+                            <div class="feature-item">✓ Smart resume upload</div>
+                            <div class="feature-item">✓ Fast application process</div>
+                        </div>
+                        <button class="btn-hero btn-primary-large" onclick="checkAndNavigate('candidate', 'candidate-dashboard.html')">Find Work Now</button>
+                    </div>
+                    <div class="hero-visual seeker-visual"></div>
+                </div>
+
+                <div class="hero-divider"></div>
+
+                <div class="hero-section hero-employer">
+                    <div class="hero-content">
+                        <h1>Hire Top Talent</h1>
+                        <p>Post jobs, review candidates, and build your dream team. All in one platform.</p>
+                        <div class="hero-features">
+                            <div class="feature-item">✓ Qualified candidates</div>
+                            <div class="feature-item">✓ Smart matching</div>
+                            <div class="feature-item">✓ Streamlined workflow</div>
+                        </div>
+                        <button class="btn-hero btn-accent-large" onclick="checkAndNavigate('employer', 'employer-dashboard.html')">Post a Job</button>
+                    </div>
+                    <div class="hero-visual employer-visual"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="stats">
+            <div class="container">
+                <div class="section-header">
+                    <h2>Information</h2>
+                    <h2>How the Intelligant Talent Matching Platform Works</h2>
+                    <p>Built for intelligent matching, resume-based recommendations, and streamlined hiring workflows.</p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">01</div>
+                        <div class="stat-label">AI Matching</div>
+                        <p class="stat-copy">Matches candidates to roles based on skills, experience, and job requirements.</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">02</div>
+                        <div class="stat-label">Smart Resume Upload</div>
+                        <p class="stat-copy">Upload a resume to improve recommendations and speed up applications.</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">03</div>
+                        <div class="stat-label">Employer Job Posting</div>
+                        <p class="stat-copy">Create listings quickly and manage candidates from one dashboard.</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">04</div>
+                        <div class="stat-label">Application Tracking</div>
+                        <p class="stat-copy">Track applications, saved jobs, and messages in a single workflow.</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">05</div>
+                        <div class="stat-label">Semantic Job Search</div>
+                        <p class="stat-copy">Uses vector search to surface relevant opportunities beyond exact keywords.</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">06</div>
+                        <div class="stat-label">Secure Auth + Fast API</div>
+                        <p class="stat-copy">JWT-secured access with Go backend performance and responsive platform experience.</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">07</div>
+                        <div class="stat-label">Candidate Profile Builder</div>
+                        <p class="stat-copy">Create and update a complete profile so employers can find the best fit faster.</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">08</div>
+                        <div class="stat-label">Real-Time Dashboard Insights</div>
+                        <p class="stat-copy">View live updates on job activity, application progress, and hiring pipeline status.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="testimonials" class="testimonials">
+            <div class="container">
+            </div>
+        </section>
+    </main>
+
+    <div id="signinModal" class="modal" aria-hidden="true">
+        <div class="modal-content landing-signin-modal" role="dialog" aria-modal="true" aria-labelledby="signinModalTitle">
+            <div class="modal-header landing-signin-header">
+                <h2 id="signinModalTitle">Sign In</h2>
+                <button class="modal-close" data-close-modal="signinModal" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="landing-signin-layout">
+                <form onsubmit="handleSignIn(event)" class="landing-signin-form">
+                    <div class="form-group">
+                        <label for="signin-email">Email</label>
+                        <input type="email" id="signin-email" placeholder="you@example.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="signin-password">Password</label>
+                        <input type="password" id="signin-password" placeholder="••••••••" required>
+                    </div>
+
+                    <button type="submit" class="btn-primary-full">Sign In</button>
+                </form>
+
+                <div class="landing-signin-copy-panel">
+                    <div class="type-icon">🧠</div>
+                    <h3>Why sign in?</h3>
+                    <p>Sign in to continue where you left off and keep your job search or hiring workflow moving.</p>
+                    <ul class="landing-signin-points">
+                        <li>See saved jobs and applications</li>
+                        <li>Access your candidate or employer dashboard</li>
+                        <li>Track messages, updates, and progress</li>
+                        <li>Resume your account in seconds</li>
+                    </ul>
+                    <p class="auth-footer">Don't have an account? <a href="register-type.html" class="link-primary">Register</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="registerTypeModal" class="modal" aria-hidden="true">
+        <div class="modal-content register-type-modal" role="dialog" aria-modal="true" aria-labelledby="registerTypeModalTitle">
+            <div class="modal-header">
+                <h2 id="registerTypeModalTitle">Get Started on Intelligent Talent Matching Platform</h2>
+                <button class="modal-close" data-close-modal="registerTypeModal" aria-label="Close">&times;</button>
+            </div>
+
+            <p>Choose your role to get started</p>
+
+            <div class="register-type-grid">
+                <div class="register-type-card candidate-card">
+                    <div class="type-icon">👤</div>
+                    <h2>I'm a Job Seeker</h2>
+                    <p>Find and apply to amazing opportunities</p>
+                    <button class="btn-primary-full" onclick="location.href='register-candidate.html'">Create Candidate Account</button>
+                </div>
+
+                <div class="register-type-card employer-card">
+                    <div class="type-icon">🏢</div>
+                    <h2>I'm an Employer</h2>
+                    <p>Find and hire top talent</p>
+                    <button class="btn-accent-full" onclick="location.href='register-employer.html'">Create Employer Account</button>
+                </div>
+            </div>
+
+            <p class="register-signin">Already have an account? <a href="signin.html" class="link-primary">Sign in</a></p>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom"></div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
