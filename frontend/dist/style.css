@@ -526,6 +526,36 @@ button {
     min-height: 100vh;
     display: flex;
     align-items: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero::before {
+    content: '';
+    position: absolute;
+    width: 92vw;
+    height: 92vw;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(191, 219, 254, 0.92) 0%, rgba(191, 219, 254, 0.45) 54%, rgba(191, 219, 254, 0) 78%);
+    left: 4vw;
+    top: 52%;
+    transform: translate(-50%, -50%);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.hero::after {
+    content: '';
+    position: absolute;
+    width: 92vw;
+    height: 92vw;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(254, 240, 138, 0.9) 0%, rgba(254, 240, 138, 0.44) 54%, rgba(254, 240, 138, 0) 78%);
+    left: 96vw;
+    top: 52%;
+    transform: translate(-50%, -50%);
+    z-index: 0;
+    pointer-events: none;
 }
 
 .hero-container {
@@ -536,6 +566,8 @@ button {
     grid-template-columns: 1fr 1fr;
     gap: 0;
     align-items: stretch;
+    position: relative;
+    z-index: 1;
 }
 
 .hero-section {
@@ -544,6 +576,20 @@ button {
     flex-direction: column;
     gap: 2rem;
     justify-content: center;
+    background: var(--white);
+    position: relative;
+    z-index: 1;
+    box-shadow: var(--shadow-lg);
+}
+
+.hero-section.hero-seeker {
+    border: 4px solid var(--primary-blue);
+    border-radius: 2rem 0 0 2rem;
+}
+
+.hero-section.hero-employer {
+    border: 4px solid var(--primary-yellow);
+    border-radius: 0 2rem 2rem 0;
 }
 
 .hero-divider {
@@ -2392,6 +2438,18 @@ button {
    ============================================ */
 
 @media (max-width: 1024px) {
+    .hero::before {
+        width: 96vw;
+        height: 96vw;
+        left: 2vw;
+    }
+
+    .hero::after {
+        width: 96vw;
+        height: 96vw;
+        left: 98vw;
+    }
+
     .hero-container {
         grid-template-columns: 1fr 1fr;
         gap: 2rem;
@@ -2440,9 +2498,30 @@ button {
         min-height: auto;
     }
 
+    .hero::before {
+        width: 104vw;
+        height: 104vw;
+        left: 0;
+        top: 45%;
+        opacity: 0.78;
+    }
+
+    .hero::after {
+        width: 104vw;
+        height: 104vw;
+        left: 100vw;
+        top: 45%;
+        opacity: 0.78;
+    }
+
     .hero-container {
         grid-template-columns: 1fr;
         gap: 2rem;
+    }
+
+    .hero-section.hero-seeker,
+    .hero-section.hero-employer {
+        border-radius: 1.5rem;
     }
 
     .hero-content h1 {
@@ -2539,6 +2618,20 @@ button {
 }
 
 @media (max-width: 480px) {
+    .hero::before {
+        width: 112vw;
+        height: 112vw;
+        left: -2vw;
+        opacity: 0.7;
+    }
+
+    .hero::after {
+        width: 112vw;
+        height: 112vw;
+        left: 102vw;
+        opacity: 0.7;
+    }
+
     .container {
         padding: 0 1rem;
     }
