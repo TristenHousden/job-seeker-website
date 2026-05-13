@@ -114,6 +114,12 @@ const profileAPI = {
     getCandidate: async () => {
         return apiCall('/profile/candidate');
     },
+    createCandidate: async (profileData) => {
+        return apiCall('/profile/candidate', {
+            method: 'POST',
+            body: JSON.stringify(profileData)
+        });
+    },
     updateCandidate: async (profileData) => {
         return apiCall('/profile/candidate', {
             method: 'PUT',
@@ -123,6 +129,12 @@ const profileAPI = {
     getEmployer: async () => {
         return apiCall('/profile/employer');
     },
+    createEmployer: async (profileData) => {
+        return apiCall('/profile/employer', {
+            method: 'POST',
+            body: JSON.stringify(profileData)
+        });
+    },
     updateEmployer: async (profileData) => {
         return apiCall('/profile/employer', {
             method: 'PUT',
@@ -131,9 +143,8 @@ const profileAPI = {
     }
 };
 
-// ============================================
+
 // STATE MANAGEMENT
-// ============================================
 
 let currentUser = null;
 let userType = null; // 'candidate' or 'employer'
@@ -145,9 +156,9 @@ let savedJobs = [];
 let applications = [];
 let conversations = [];
 
-// ============================================
+
 // INITIALIZATION
-// ============================================
+
 
 document.addEventListener('DOMContentLoaded', function() {
     initializeApp();
@@ -157,6 +168,11 @@ document.addEventListener('DOMContentLoaded', function() {
 function initializeApp() {
     loadFromLocalStorage();
     navigateTo('landing');
+
+    const pageParams = new URLSearchParams(window.location.search);
+    if (pageParams.get('open') === 'signin') {
+        setTimeout(() => openSignInModal(), 0);
+    }
 }
 
 function setupEventListeners() {
@@ -166,6 +182,13 @@ function setupEventListeners() {
     const registerTypeTrigger = document.getElementById('openRegisterTypeModal');
     registerTypeTrigger?.addEventListener('click', function(e) {
         e.preventDefault();
+        openModal('registerTypeModal');
+    });
+
+    const signInRegisterTrigger = document.getElementById('openRegisterTypeFromSignIn');
+    signInRegisterTrigger?.addEventListener('click', function(e) {
+        e.preventDefault();
+        closeSignInModal();
         openModal('registerTypeModal');
     });
 
@@ -209,9 +232,9 @@ function setupEventListeners() {
     });
 }
 
-// ============================================
+
 // NAVIGATION
-// ============================================
+
 
 function navigateTo(page) {
     // Hide all pages
@@ -280,9 +303,9 @@ function switchEmployerSection(section) {
     }
 }
 
-// ============================================
-// HERO ACTION HANDLERS
-// ============================================
+
+// ACTION HANDLERS
+
 
 function handleHeroFindWork() {
     if (currentUser && userType === 'candidate') {
@@ -300,9 +323,9 @@ function handleHeroPostJob() {
     }
 }
 
-// ============================================
+
 // AUTHENTICATION
-// ============================================
+
 
 function checkAndNavigate(userRole, destination) {
     const authToken = getAuthToken();
@@ -401,6 +424,20 @@ function handleRegisterCandidate(e) {
     const fullName = document.getElementById('candidate-fullname').value;
     const email = document.getElementById('candidate-email').value;
     const password = document.getElementById('candidate-password').value;
+    const confirmPassword = document.getElementById('candidate-confirm-password').value;
+    const phone = document.getElementById('candidate-contact').value;
+    const education = document.getElementById('candidate-education').value;
+    const major = document.getElementById('candidate-field').value;
+    const yearsOfExperience = parseInt(document.getElementById('candidate-experience').value) || 0;
+    const skills = document.getElementById('candidate-skills').value.split(',').map(s => s.trim()).filter(s => s);
+    const locationName = document.getElementById('candidate-location').value;
+    const latitude = parseFloat(document.getElementById('candidate-latitude').value);
+    const longitude = parseFloat(document.getElementById('candidate-longitude').value);
+
+    if (password !== confirmPassword) {
+        showErrorModal('Registration Failed', 'Passwords do not match. Please type the same password twice.');
+        return;
+    }
     
     authAPI.signup(email, password, 'candidate')
         .then(response => {
@@ -411,6 +448,19 @@ function handleRegisterCandidate(e) {
                     currentUser = { name: fullName, email: email };
                     userType = 'candidate';
                     saveToLocalStorage();
+                    
+                    // Create candidate profile with collected data
+                    return profileAPI.createCandidate({
+                        fullName,
+                        phone,
+                        education,
+                        major,
+                        yearsOfExperience,
+                        skills,
+                        locationName,
+                        latitude,
+                        longitude
+                    });
                 });
         })
         .then(() => {
@@ -424,9 +474,17 @@ function handleRegisterCandidate(e) {
 
 function handleRegisterEmployer(e) {
     e.preventDefault();
-    const company = document.getElementById('employer-company').value;
+    const companyName = document.getElementById('employer-company').value;
     const email = document.getElementById('employer-email').value;
     const password = document.getElementById('employer-password').value;
+    const confirmPassword = document.getElementById('employer-confirm-password').value;
+    const description = document.getElementById('employer-description').value;
+    const website = document.getElementById('employer-website').value;
+
+    if (password !== confirmPassword) {
+        showErrorModal('Registration Failed', 'Passwords do not match. Please type the same password twice.');
+        return;
+    }
     
     authAPI.signup(email, password, 'employer')
         .then(response => {
@@ -434,9 +492,16 @@ function handleRegisterEmployer(e) {
                 .then(loginResponse => {
                     localStorage.setItem('authToken', loginResponse.accessToken);
                     localStorage.setItem('refreshToken', loginResponse.refreshToken);
-                    currentUser = { name: company, email: email };
+                    currentUser = { name: companyName, email: email };
                     userType = 'employer';
                     saveToLocalStorage();
+                    
+                    // Create employer profile with collected data
+                    return profileAPI.createEmployer({
+                        companyName,
+                        description,
+                        website
+                    });
                 });
         })
         .then(() => {
@@ -460,9 +525,9 @@ function handleGoogleSignIn() {
     setTimeout(() => navigateTo('candidate-dashboard'), 1500);
 }
 
-// ============================================
+
 // CANDIDATE DASHBOARD
-// ============================================
+
 
 function initializeCandidateDashboard() {
     renderJobsGrid();
@@ -589,9 +654,9 @@ function viewJobDetail(jobId) {
     navigateTo('job-detail');
 }
 
-// ============================================
+
 // JOB DETAIL PAGE
-// ============================================
+
 
 function initializeJobDetail() {
     if (!currentJobId) return;
@@ -650,9 +715,9 @@ function saveJob(btn) {
     }
 }
 
-// ============================================
+
 // EMPLOYER DASHBOARD
-// ============================================
+
 
 function initializeEmployerDashboard() {
     renderCandidatesGrid();
@@ -671,11 +736,9 @@ function filterCandidates() {
 
 function viewCandidateProfile(candidateId) {
     showToast('Loading candidate profile...');
-    // TODO: call API to fetch candidate profile and navigate to profile view
 }
 
 function messageCandidates(candidateId) {
-    // Open messaging view for candidateId (backend integration required)
     startConversation('Candidate');
 }
 
@@ -688,9 +751,8 @@ function handlePostJob(e) {
     }, 1500);
 }
 
-// ============================================
+
 // MESSAGING
-// ============================================
 
 function renderConversations(userType) {
     const container = userType === 'candidate' ? 
@@ -722,7 +784,6 @@ function selectConversation(userType, convId, convName) {
     document.querySelectorAll('.conversation-item').forEach(item => {
         item.classList.remove('active');
     });
-    // event.currentTarget may not be available when called programmatically
 }
 
 function sendMessage() {
@@ -763,9 +824,8 @@ function startConversation(name) {
     setTimeout(() => selectConversation('employer', currentConversation, name), 100);
 }
 
-// ============================================
+
 // MODALS
-// ============================================
 
 function openModal(modalId) {
     const modal = document.getElementById(modalId);
@@ -794,9 +854,8 @@ function showErrorModal(title, message) {
     alert(`${title}: ${message}`);
 }
 
-// ============================================
+
 // NOTIFICATIONS & DROPDOWNS
-// ============================================
 
 function toggleNotifications() {
     document.getElementById('notificationDropdown').classList.toggle('active');
@@ -810,9 +869,8 @@ function toggleMobileMenu() {
     document.querySelector('.nav-menu').classList.toggle('active');
 }
 
-// ============================================
+
 // UTILITIES
-// ============================================
 
 function capitalizeFirstLetter(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
@@ -858,9 +916,9 @@ function scrollToSection(sectionId) {
     }
 }
 
-// ============================================
+
 // LOCAL STORAGE
-// ============================================
+
 
 function saveToLocalStorage() {
     localStorage.setItem('currentUser', JSON.stringify(currentUser));
@@ -882,11 +940,9 @@ function loadFromLocalStorage() {
     }
 }
 
-// ============================================
-// ANIMATIONS
-// ============================================
 
-// Add CSS for toast animations
+// ANIMATIONS
+
 const style = document.createElement('style');
 style.textContent = `
     @keyframes slideUp {
@@ -913,9 +969,8 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-// ============================================
+
 // FEATURE TOGGLES & POLISH
-// ============================================
 
 // Auto-hide notification dropdown after 5 seconds
 function autoCloseNotifications() {
@@ -944,7 +999,6 @@ document.addEventListener('mouseover', function(e) {
 
 // Lazy load images and optimize performance
 if ('IntersectionObserver' in window) {
-    // Can be enhanced with actual image lazy loading
 }
 
 // Add support for keyboard shortcuts

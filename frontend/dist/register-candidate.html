@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Talent Matching Platform - Candidate Registration</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="candidate-theme">
+    <nav class="navbar navbar-light">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <span class="logo-icon">🧠</span>
+                <span>Intelligent Talent Matching Platform</span>
+            </div>
+            <a href="landing.html" class="btn-text">Back</a>
+        </div>
+    </nav>
+
+    <main class="auth-container-centered candidate-bg">
+        <div class="auth-box-modern candidate-card">
+            <div class="auth-header">
+                <div class="auth-icon candidate-icon">👤</div>
+                <h1>Create Your Candidate Profile</h1>
+                <p class="auth-subtitle">Build your professional profile and find your next opportunity</p>
+            </div>
+
+            <form onsubmit="handleRegisterCandidate(event)" class="candidate-form">
+                <div class="form-section-modern">
+                    <h3 class="form-section-title">Account Information</h3>
+                    
+                    <div class="form-group">
+                        <label for="candidate-email">Email Address</label>
+                        <input type="email" id="candidate-email" placeholder="you@example.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="candidate-password">Password</label>
+                        <input type="password" id="candidate-password" placeholder="••••••••" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="candidate-confirm-password">Confirm Password</label>
+                        <input type="password" id="candidate-confirm-password" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <!-- Personal Information -->
+                <div class="form-section-modern">
+                    <h3 class="form-section-title">Personal Information</h3>
+                    
+                    <div class="form-group">
+                        <label for="candidate-fullname">Full Name</label>
+                        <input type="text" id="candidate-fullname" placeholder="John Doe" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="candidate-contact">Contact Information</label>
+                        <input type="tel" id="candidate-contact" placeholder="+1 (555) 123-4567" required>
+                    </div>
+                </div>
+
+                <div class="form-section-modern">
+                    <h3 class="form-section-title">Education & Background</h3>
+                    
+                    <div class="form-group">
+                        <label for="candidate-education">Education Level</label>
+                        <select id="candidate-education" required>
+                            <option value="">Select education level</option>
+                            <option value="high-school">High School</option>
+                            <option value="associate">Associate's Degree</option>
+                            <option value="bachelor">Bachelor's Degree</option>
+                            <option value="master">Master's Degree</option>
+                            <option value="phd">Ph.D.</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="candidate-field">Major or Field of Study</label>
+                        <input type="text" id="candidate-field" placeholder="e.g., Computer Science, Business Administration" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="candidate-experience">Years of Experience</label>
+                        <select id="candidate-experience" required>
+                            <option value="">Select experience level</option>
+                            <option value="0-1">0-1 years</option>
+                            <option value="1-3">1-3 years</option>
+                            <option value="3-5">3-5 years</option>
+                            <option value="5-10">5-10 years</option>
+                            <option value="10+">10+ years</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-section-modern">
+                    <h3 class="form-section-title">Professional Information</h3>
+                    
+                    <div class="form-group">
+                        <label for="candidate-skills">Skills</label>
+                        <input type="text" id="candidate-skills" placeholder="JavaScript, React, Project Management" required>
+                    </div>
+                </div>
+
+                <!-- Location Information -->
+                <div class="form-section-modern">
+                    <h3 class="form-section-title">Location</h3>
+                    
+                    <div class="form-group">
+                        <label for="candidate-location">Location Name</label>
+                        <input type="text" id="candidate-location" placeholder="e.g., San Francisco, CA" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="candidate-latitude">Latitude</label>
+                            <input type="number" id="candidate-latitude" placeholder="37.7749" step="0.0001" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="candidate-longitude">Longitude</label>
+                            <input type="number" id="candidate-longitude" placeholder="-122.4194" step="0.0001" required>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary-full candidate-btn">Create Account</button>
+            </form>
+
+            <p class="auth-footer">Already have an account? <a href="landing.html?open=signin" class="link-primary">Sign in</a></p>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

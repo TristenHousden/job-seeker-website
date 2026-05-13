@@ -1,31 +1,19 @@
 package handlers
 
-import "github.com/gin-gonic/gin"
+import (
+	"net/http"
 
-func (h *Server) PostProfileCandidate(c *gin.Context) {
-	notImplemented(c)
+	"github.com/gin-gonic/gin"
+)
+
+type Server struct{}
+
+func NewServer() *Server {
+	return &Server{}
 }
 
-func (h *Server) PutProfileCandidate(c *gin.Context) {
-	notImplemented(c)
-}
-
-func (h *Server) PutProfileCandidateQuestionnaire(c *gin.Context) {
-	notImplemented(c)
-}
-
-func (h *Server) PostProfileCandidateResume(c *gin.Context) {
-	notImplemented(c)
-}
-
-func (h *Server) PostProfileEmployer(c *gin.Context) {
-	notImplemented(c)
-}
-
-func (h *Server) PutProfileEmployer(c *gin.Context) {
-	notImplemented(c)
-}
-
-func (h *Server) GetProfileMe(c *gin.Context) {
-	notImplemented(c)
+func notImplemented(c *gin.Context) {
+	c.JSON(http.StatusNotImplemented, gin.H{
+		"error": "not implemented",
+	})
 }

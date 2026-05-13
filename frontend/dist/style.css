@@ -2808,3 +2808,274 @@ html {
 ::-webkit-scrollbar-thumb:hover {
     background: var(--gray-400);
 }
+
+
+/* ============================================
+   MODERN AUTH PAGES - CENTERED & THEMED
+   ============================================ */
+
+/* Candidate Theme - Blue */
+.candidate-theme {
+    --auth-primary: var(--primary-blue);
+    --auth-primary-light: var(--primary-blue-light);
+    --auth-primary-dark: var(--primary-blue-dark);
+    --auth-bg: var(--bg-candidate);
+}
+
+/* Employer Theme - Yellow */
+.employer-theme {
+    --auth-primary: var(--primary-yellow);
+    --auth-primary-light: var(--accent-yellow);
+    --auth-primary-dark: var(--primary-yellow-dark);
+    --auth-bg: var(--bg-employer);
+}
+
+/* Centered Auth Container */
+.auth-container-centered {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 70px);
+    padding: 3rem 2rem;
+    background: linear-gradient(135deg, var(--auth-bg) 0%, var(--white) 100%);
+}
+
+.candidate-bg {
+    background: linear-gradient(135deg, #F0F9FF 0%, #F8FAFC 50%, var(--white) 100%);
+}
+
+.employer-bg {
+    background: linear-gradient(135deg, #FFFBEB 0%, #FFFDF5 50%, var(--white) 100%);
+}
+
+/* Modern Auth Box */
+.auth-box-modern {
+    background: var(--white);
+    padding: 3.5rem;
+    border-radius: var(--radius-xl);
+    box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.12),
+                0 8px 20px -4px rgba(0, 0, 0, 0.08);
+    max-width: 500px;
+    width: 100%;
+    animation: slideInUp 0.6s ease-out;
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Auth Header with Icon */
+.auth-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+}
+
+.auth-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-lg);
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(250, 204, 21, 0.1) 100%);
+}
+
+.candidate-icon {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.15) 0%, rgba(37, 99, 235, 0.08) 100%);
+    border: 2px solid rgba(37, 99, 235, 0.2);
+}
+
+.employer-icon {
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.15) 0%, rgba(250, 204, 21, 0.08) 100%);
+    border: 2px solid rgba(250, 204, 21, 0.2);
+}
+
+.auth-header h1 {
+    font-size: 1.75rem;
+    margin-bottom: 0.5rem;
+    color: var(--gray-900);
+}
+
+.candidate-card .auth-header h1 {
+    color: var(--primary-blue);
+}
+
+.employer-card .auth-header h1 {
+    color: var(--primary-yellow-dark);
+}
+
+.auth-header .auth-subtitle {
+    margin-bottom: 0;
+    font-size: 0.95rem;
+    color: var(--gray-600);
+}
+
+/* Form Sections */
+.form-section-modern {
+    margin-bottom: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--gray-100);
+}
+
+.form-section-modern:last-child {
+    border-bottom: none;
+    margin-bottom: 2rem;
+}
+
+.form-section-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--gray-500);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.candidate-form .form-section-title {
+    color: var(--primary-blue);
+}
+
+.employer-form .form-section-title {
+    color: var(--primary-yellow-dark);
+}
+
+.form-section-title::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 18px;
+    background: currentColor;
+    border-radius: 2px;
+}
+
+/* Form Styling */
+.candidate-form .form-group input:focus,
+.candidate-form .form-group select:focus,
+.candidate-form .form-group textarea:focus {
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.employer-form .form-group input:focus,
+.employer-form .form-group select:focus,
+.employer-form .form-group textarea:focus {
+    border-color: var(--primary-yellow);
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.15);
+}
+
+/* Buttons - Themed */
+.candidate-btn {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-light) 100%);
+    color: var(--white);
+    font-weight: 700;
+    transition: all 0.3s ease;
+}
+
+.candidate-btn:hover {
+    background: linear-gradient(135deg, var(--primary-blue-dark) 0%, var(--primary-blue) 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.4);
+}
+
+.employer-btn {
+    background: linear-gradient(135deg, var(--primary-yellow) 0%, var(--accent-yellow) 100%);
+    color: var(--gray-900);
+    font-weight: 700;
+    transition: all 0.3s ease;
+}
+
+.employer-btn:hover {
+    background: linear-gradient(135deg, var(--primary-yellow-dark) 0%, var(--primary-yellow) 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -6px rgba(250, 204, 21, 0.4);
+}
+
+/* Keep the candidate registration card static and neutral on hover */
+body.candidate-theme .auth-box-modern.candidate-card {
+    cursor: default;
+}
+
+body.candidate-theme .auth-box-modern.candidate-card:hover {
+    transform: none;
+    box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.12),
+                0 8px 20px -4px rgba(0, 0, 0, 0.08);
+    border-color: var(--gray-200);
+}
+
+/* Responsive Auth Layout */
+@media (max-width: 768px) {
+    .auth-box-modern {
+        padding: 2.5rem 2rem;
+        max-width: 100%;
+    }
+
+    .auth-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .auth-icon {
+        width: 70px;
+        height: 70px;
+        font-size: 2rem;
+        margin-bottom: 1rem;
+    }
+
+    .form-section-modern {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .candidate-btn,
+    .employer-btn {
+        padding: 0.875rem;
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-container-centered {
+        padding: 2rem 1rem;
+    }
+
+    .auth-box-modern {
+        padding: 2rem 1.5rem;
+    }
+
+    .auth-header h1 {
+        font-size: 1.4rem;
+    }
+
+    .form-section-title {
+        font-size: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+
+    .form-section-modern {
+        margin-bottom: 1.25rem;
+        padding-bottom: 1.25rem;
+    }
+}
+
+/* Page Center Helper (for backward compatibility) */
+.page-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 70px);
+}
