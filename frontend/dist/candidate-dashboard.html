@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Dashboard - Intelligent Talent Matching Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="candidate-theme candidate-bg">
+    <nav class="navbar navbar-light">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <span class="logo-icon">🧠</span>
+                <span>Intelligent Talent Matching Platform</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="landing.html">Home</a></li>
+                <li><a href="register-candidate.html" class="btn-primary">⚙ Update Profile</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="candidate-search-strip">
+        <div class="candidate-search-panel">
+            <div class="candidate-search-copy">
+                <h1>Welcome back, Candidate</h1>
+                <p class="candidate-search-kicker">Find your next role</p>
+            </div>
+
+            <div class="candidate-search-box">
+                <div class="candidate-search-form">
+                    <input type="search" id="searchJobs" class="search-input" placeholder="Job title, company, or skill">
+                    <input type="search" id="searchLocation" class="search-input" placeholder="Location">
+                    <button type="button" class="search-btn" aria-label="Search jobs">🔎</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="dashboard-stack">
+        <section class="content-section" id="jobs">
+            <div class="section-header">
+                <h1>Recommended Jobs</h1>
+                <p>Jobs will appear here when the matching engine returns results.</p>
+            </div>
+            <div class="dashboard-section-card empty-state-card" id="candidateJobList">
+                <h3>No job matches yet</h3>
+                <p>Once jobs are loaded from the platform, they will show up here and can be filtered using the search fields above.</p>
+            </div>
+        </section>
+
+        <section class="content-section" id="applications">
+            <div class="section-header">
+                <h1>Applications</h1>
+                <p>Your submitted applications will appear here.</p>
+            </div>
+            <div class="dashboard-section-card">
+                <h3>Current Applications</h3>
+                <div id="applicationsList" class="application-list">
+                    <div class="empty-state-inline">No applications yet.</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="applyModal" class="modal" aria-hidden="true">
+        <div class="modal-content apply-modal">
+            <div class="modal-header">
+                <h2 id="applyModalTitle">Apply to Job</h2>
+                <button type="button" class="modal-close" id="closeApplyModal" aria-label="Close apply window">&times;</button>
+            </div>
+            <p id="applyModalSubtitle"></p>
+            <div class="apply-details">
+                <div id="applyModalCompany"></div>
+                <div id="applyModalLocation"></div>
+                <div id="applyModalWorkMode"></div>
+                <div id="applyModalExperience"></div>
+                <div id="applyModalSummary"></div>
+            </div>
+            <div class="apply-actions">
+                <button type="button" class="btn-secondary-outline" id="cancelApplyBtn">Cancel</button>
+                <button type="button" class="candidate-btn" id="confirmApplyBtn">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const searchJobsInput = document.getElementById('searchJobs');
+        const searchLocationInput = document.getElementById('searchLocation');
+        const searchJobsButton = document.querySelector('.candidate-search-form .search-btn');
+        const searchResultsCount = document.getElementById('searchResultsCount');
+        const candidateJobCards = Array.from(document.querySelectorAll('.candidate-job-card'));
+        const applicationsList = document.getElementById('applicationsList');
+        const applyModal = document.getElementById('applyModal');
+        const applyModalTitle = document.getElementById('applyModalTitle');
+        const applyModalSubtitle = document.getElementById('applyModalSubtitle');
+        const applyModalCompany = document.getElementById('applyModalCompany');
+        const applyModalLocation = document.getElementById('applyModalLocation');
+        const applyModalWorkMode = document.getElementById('applyModalWorkMode');
+        const applyModalExperience = document.getElementById('applyModalExperience');
+        const applyModalSummary = document.getElementById('applyModalSummary');
+        const confirmApplyBtn = document.getElementById('confirmApplyBtn');
+        const closeApplyModal = document.getElementById('closeApplyModal');
+        const cancelApplyBtn = document.getElementById('cancelApplyBtn');
+        let activeJobCard = null;
+        let applicationSubmitted = false;
+
+        function updateSearchResultsCount() {
+            const visibleCards = candidateJobCards.filter(card => card.style.display !== 'none').length;
+            searchResultsCount.textContent = `${visibleCards} job${visibleCards === 1 ? '' : 's'} shown`;
+        }
+
+        function filterJobs() {
+            const searchTerm = searchJobsInput.value.toLowerCase().trim();
+            const locationTerm = searchLocationInput.value.toLowerCase().trim();
+
+            candidateJobCards.forEach(card => {
+                const searchableText = [
+                    card.dataset.jobTitle,
+                    card.dataset.company,
+                    card.dataset.location,
+                    card.dataset.workmode,
+                    card.dataset.experience,
+                    card.dataset.summary,
+                    card.textContent
+                ].join(' ').toLowerCase();
+
+                const locationText = [
+                    card.dataset.location,
+                    card.dataset.workmode
+                ].join(' ').toLowerCase();
+
+                const matchesText = searchableText.includes(searchTerm);
+                const matchesLocation = locationText.includes(locationTerm);
+                card.style.display = matchesText && matchesLocation ? '' : 'none';
+            });
+
+            updateSearchResultsCount();
+        }
+
+        searchJobsInput.addEventListener('input', filterJobs);
+        searchLocationInput.addEventListener('input', filterJobs);
+
+        searchJobsButton.addEventListener('click', filterJobs);
+
+        function openApplyModal(card) {
+            activeJobCard = card;
+            applicationSubmitted = false;
+            applyModalTitle.textContent = card.dataset.jobTitle || 'Apply to Job';
+            applyModalSubtitle.textContent = 'Review the role details and submit your application.';
+            applyModalCompany.textContent = `Company: ${card.dataset.company || 'Unknown'}`;
+            applyModalLocation.textContent = `Location: ${card.dataset.location || 'Not listed'}`;
+            applyModalWorkMode.textContent = `Work mode: ${card.dataset.workmode || 'Not listed'}`;
+            applyModalExperience.textContent = `Experience: ${card.dataset.experience || 'Not listed'}`;
+            applyModalSummary.textContent = card.dataset.summary || '';
+            confirmApplyBtn.textContent = 'Apply';
+            confirmApplyBtn.disabled = false;
+            confirmApplyBtn.onclick = null;
+            applyModal.classList.add('active');
+            applyModal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeModal() {
+            applyModal.classList.remove('active');
+            applyModal.setAttribute('aria-hidden', 'true');
+        }
+
+        document.querySelectorAll('.candidate-job-card').forEach(card => {
+            card.addEventListener('click', () => openApplyModal(card));
+            card.setAttribute('role', 'button');
+            card.setAttribute('tabindex', '0');
+            card.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openApplyModal(card);
+                }
+            });
+        });
+
+        confirmApplyBtn.addEventListener('click', () => {
+            if (!activeJobCard) {
+                return;
+            }
+
+            if (applicationSubmitted) {
+                closeModal();
+                return;
+            }
+
+            const jobTitle = activeJobCard.dataset.jobTitle || 'this role';
+            const existing = Array.from(applicationsList.querySelectorAll('.application-item')).some(item => item.querySelector('strong')?.textContent === jobTitle);
+
+            if (!existing) {
+                const applicationItem = document.createElement('div');
+                applicationItem.className = 'application-item';
+                applicationItem.innerHTML = `<strong>${jobTitle}</strong><p>Status: Applied</p>`;
+                applicationsList.prepend(applicationItem);
+            }
+
+            applyModalTitle.textContent = 'Application Submitted';
+            applyModalSubtitle.textContent = `Your application for ${jobTitle} has been recorded.`;
+            applyModalCompany.textContent = 'You will receive an email update from the employer.';
+            applyModalLocation.textContent = '';
+            applyModalWorkMode.textContent = '';
+            applyModalExperience.textContent = '';
+            applyModalSummary.textContent = '';
+            confirmApplyBtn.textContent = 'Done';
+            applicationSubmitted = true;
+        });
+
+        closeApplyModal.addEventListener('click', closeModal);
+        cancelApplyBtn.addEventListener('click', closeModal);
+
+        applyModal.addEventListener('click', event => {
+            if (event.target === applyModal) {
+                closeModal();
+            }
+        });
+
+        updateSearchResultsCount();
+    </script>
+
+    <script src="script.js"></script>
+</body>
+</html>

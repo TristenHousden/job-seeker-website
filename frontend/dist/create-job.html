@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Job - Intelligent Talent Matching Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="employer-theme employer-bg">
+    <nav class="navbar navbar-light">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <span class="logo-icon">🧠</span>
+                <span>Intelligent Talent Matching Platform</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="employer-dashboard.html">Employer Dashboard</a></li>
+                <li><a href="landing.html">Home</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="dashboard-stack">
+        <section class="content-section">
+            <div class="section-header">
+                <h1>Create Job Listing</h1>
+                <p>Fill all required fields from the API schema and submit your job listing.</p>
+            </div>
+
+            <div class="dashboard-section-card">
+                <form id="createJobForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="job-title">Title *</label>
+                            <input id="job-title" type="text" required placeholder="e.g., Senior Frontend Engineer">
+                        </div>
+                        <div class="form-group">
+                            <label for="job-standard-title-id">Standard Title ID</label>
+                            <input id="job-standard-title-id" type="number" min="1" placeholder="Optional">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="job-description">Description *</label>
+                        <textarea id="job-description" required placeholder="Describe responsibilities, team, and expectations..."></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="job-education">Required Education *</label>
+                            <select id="job-education" required>
+                                <option value="">Select required education</option>
+                                <option value="High School">High School</option>
+                                <option value="Diploma">Diploma</option>
+                                <option value="Bachelors Degree">Bachelors Degree</option>
+                                <option value="Masters Degree">Masters Degree</option>
+                                <option value="PhD">PhD</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="job-work-mode">Work Mode *</label>
+                            <select id="job-work-mode" required>
+                                <option value="">Select work mode</option>
+                                <option value="Remote">Remote</option>
+                                <option value="On-site">On-site</option>
+                                <option value="Hybrid">Hybrid</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="job-experience">Years of Experience</label>
+                            <input id="job-experience" type="number" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="job-skills">Required Skills (comma separated)</label>
+                            <input id="job-skills" type="text" placeholder="React, TypeScript, PostgreSQL">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="job-location-name">Location Name</label>
+                            <input id="job-location-name" type="text" placeholder="e.g., Sydney">
+                        </div>
+                        <div class="form-group">
+                            <label for="job-latitude">Latitude</label>
+                            <input id="job-latitude" type="number" step="any" placeholder="-33.8688">
+                        </div>
+                        <div class="form-group">
+                            <label for="job-longitude">Longitude</label>
+                            <input id="job-longitude" type="number" step="any" placeholder="151.2093">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <button type="submit" class="btn-accent">Create Job</button>
+                        <button type="button" id="cancelCreateJob" class="btn-danger">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <div id="cancelConfirmModal" class="modal" aria-hidden="true">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cancelConfirmTitle">
+            <div class="modal-header">
+                <h2 id="cancelConfirmTitle">Cancel Job Creation?</h2>
+                <button type="button" class="modal-close" id="cancelModalCloseBtn" aria-label="Close">&times;</button>
+            </div>
+            <p>You have unsaved changes. Are you sure you want to cancel and leave this page?</p>
+            <div class="form-row">
+                <button type="button" id="confirmCancelLeave" class="btn-danger">Yes, Cancel</button>
+                <button type="button" id="keepEditingBtn" class="btn-accent">Keep Editing</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8000/api';
+        const cancelConfirmModal = document.getElementById('cancelConfirmModal');
+        const cancelCreateJobBtn = document.getElementById('cancelCreateJob');
+        const confirmCancelLeaveBtn = document.getElementById('confirmCancelLeave');
+        const keepEditingBtn = document.getElementById('keepEditingBtn');
+        const cancelModalCloseBtn = document.getElementById('cancelModalCloseBtn');
+
+        async function apiCall(endpoint, options = {}) {
+            const token = localStorage.getItem('authToken');
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    ...(options.headers || {})
+                },
+                ...options
+            });
+
+            let data = null;
+            try {
+                data = await response.json();
+            } catch (e) {
+                data = null;
+            }
+
+            if (!response.ok) {
+                const message = (data && (data.message || data.error)) || `HTTP ${response.status}`;
+                throw new Error(message);
+            }
+
+            return data;
+        }
+
+        function collectJobPayload() {
+            const title = document.getElementById('job-title').value.trim();
+            const standardTitleIdRaw = document.getElementById('job-standard-title-id').value.trim();
+            const description = document.getElementById('job-description').value.trim();
+            const requiredEducation = document.getElementById('job-education').value;
+            const workMode = document.getElementById('job-work-mode').value;
+            const yearsOfExperienceRaw = document.getElementById('job-experience').value.trim();
+            const requiredSkillsRaw = document.getElementById('job-skills').value;
+            const locationName = document.getElementById('job-location-name').value.trim();
+            const latitudeRaw = document.getElementById('job-latitude').value.trim();
+            const longitudeRaw = document.getElementById('job-longitude').value.trim();
+
+            const payload = {
+                title,
+                description,
+                requiredEducation,
+                workMode
+            };
+
+            if (standardTitleIdRaw !== '') {
+                payload.standardTitleId = parseInt(standardTitleIdRaw, 10);
+            }
+
+            payload.requiredSkills = requiredSkillsRaw
+                .split(',')
+                .map(skill => skill.trim())
+                .filter(Boolean);
+
+            if (yearsOfExperienceRaw !== '') {
+                payload.yearsOfExperience = parseInt(yearsOfExperienceRaw, 10);
+            }
+
+            if (locationName !== '') {
+                payload.locationName = locationName;
+            }
+
+            if (latitudeRaw !== '') {
+                payload.latitude = parseFloat(latitudeRaw);
+            }
+
+            if (longitudeRaw !== '') {
+                payload.longitude = parseFloat(longitudeRaw);
+            }
+
+            return payload;
+        }
+
+        document.getElementById('createJobForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            try {
+                const payload = collectJobPayload();
+                await apiCall('/jobs', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+
+                alert('Job created successfully.');
+                window.location.href = 'employer-dashboard.html';
+            } catch (error) {
+                alert(`Unable to create job: ${error.message}`);
+            }
+        });
+
+        function openCancelConfirmModal() {
+            cancelConfirmModal.classList.add('active');
+            cancelConfirmModal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeCancelConfirmModal() {
+            cancelConfirmModal.classList.remove('active');
+            cancelConfirmModal.setAttribute('aria-hidden', 'true');
+        }
+
+        cancelCreateJobBtn.addEventListener('click', openCancelConfirmModal);
+
+        keepEditingBtn.addEventListener('click', closeCancelConfirmModal);
+        cancelModalCloseBtn.addEventListener('click', closeCancelConfirmModal);
+
+        confirmCancelLeaveBtn.addEventListener('click', () => {
+            window.location.href = 'employer-dashboard.html';
+        });
+
+        cancelConfirmModal.addEventListener('click', (event) => {
+            if (event.target === cancelConfirmModal) {
+                closeCancelConfirmModal();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && cancelConfirmModal.classList.contains('active')) {
+                closeCancelConfirmModal();
+            }
+        });
+    </script>
+</body>
+</html>

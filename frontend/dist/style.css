@@ -73,7 +73,6 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* Pages */
 .page {
     display: none;
     animation: fadeIn var(--transition-base);
@@ -186,7 +185,6 @@ button {
     font-size: 1.1rem;
 }
 
-/* Accent (Yellow) Buttons */
 .btn-accent,
 .btn-accent-full,
 .btn-accent-large {
@@ -217,12 +215,6 @@ button {
     font-size: 1.1rem;
 }
 
-
-
-
-
-
-/* Hero Buttons */
 .btn-hero {
     display: inline-flex;
     align-items: center;
@@ -260,15 +252,15 @@ button {
     padding: 0.75rem 1.5rem;
     border-radius: var(--radius-lg);
     font-weight: 600;
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
 }
 
 .btn-danger:hover {
     background-color: #DC2626;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
 }
-
-/* ============================================
-   FORMS
-   ============================================ */
 
 .form-group {
     margin-bottom: 1.5rem;
@@ -329,7 +321,6 @@ button {
     justify-content: flex-end;
 }
 
-/* File Input */
 .file-input-wrapper {
     position: relative;
 }
@@ -356,12 +347,6 @@ button {
     border-color: var(--primary-blue);
     background-color: rgba(37, 99, 235, 0.05);
 }
-
-
-
-/* ============================================
-   NAVBAR
-   ============================================ */
 
 .navbar {
     background-color: var(--white);
@@ -1229,9 +1214,9 @@ button {
     color: var(--gray-600);
 }
 
-/* ============================================
+
    DASHBOARD CARDS
-   ============================================ */
+
 
 .dashboard-grid {
     display: grid;
@@ -1276,9 +1261,9 @@ button {
     font-size: 0.9rem;
 }
 
-/* ============================================
+
    DASHBOARD SECTION CARDS
-   ============================================ */
+
 
 .dashboard-section-grid {
     display: grid;
@@ -1299,9 +1284,331 @@ button {
     padding-bottom: 1rem;
 }
 
-/* ============================================
-   APPLICATION LIST
-   ============================================ */
+body.candidate-theme .dashboard-section-card,
+body.candidate-theme .stats-card {
+    border-top: 4px solid var(--primary-blue);
+}
+
+body.employer-theme .dashboard-section-card,
+body.employer-theme .stats-card {
+    border-top: 4px solid var(--primary-yellow);
+}
+
+.dashboard-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding: 0 2rem 2.5rem;
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+.dashboard-stack .content-section {
+    display: block;
+}
+
+.candidate-search-strip {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
+    color: var(--white);
+    padding: 2.25rem 2rem;
+}
+
+.candidate-search-panel {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.candidate-search-copy h1 {
+    color: var(--white);
+    margin-bottom: 0.75rem;
+}
+
+.candidate-search-copy p {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.candidate-search-kicker {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+}
+
+.candidate-search-box {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--radius-xl);
+    padding: 1.25rem;
+    backdrop-filter: blur(8px);
+}
+
+.candidate-search-box label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--white);
+}
+
+.candidate-search-form {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    gap: 0;
+}
+
+.candidate-search-form .search-input {
+    flex: 1 1 0;
+    min-width: 0;
+    border-radius: 0;
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.candidate-search-form .search-input:first-of-type {
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+
+.candidate-search-form .search-input:last-of-type {
+    border-radius: 0;
+    border-left: none;
+}
+
+.candidate-search-form .search-btn {
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--primary-blue);
+}
+
+/* Employer theme overrides: yellow header and yellow-tinted inputs */
+body.employer-theme .candidate-search-strip {
+    background: linear-gradient(90deg, var(--primary-yellow) 0%, var(--primary-yellow-dark) 100%);
+    color: var(--gray-900);
+}
+
+body.employer-theme .candidate-search-panel,
+body.employer-theme .candidate-search-copy h1,
+body.employer-theme .candidate-search-copy p,
+body.employer-theme .candidate-search-kicker {
+    color: var(--gray-900);
+}
+
+body.employer-theme .candidate-search-box {
+    background: var(--primary-yellow-dark);
+    border-color: rgba(0, 0, 0, 0.06);
+}
+
+body.employer-theme .candidate-search-box label {
+    color: var(--gray-900);
+}
+
+body.employer-theme .candidate-search-form .search-input {
+    background: var(--white);
+    border-color: rgba(15, 23, 42, 0.06);
+    color: var(--gray-900);
+}
+
+body.employer-theme .candidate-search-form .search-btn {
+    color: var(--primary-yellow-dark);
+}
+
+.candidate-search-form .search-btn:hover {
+    background: var(--white);
+}
+
+@media (max-width: 640px) {
+    .candidate-search-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .candidate-search-form .search-input:first-of-type,
+    .candidate-search-form .search-input:last-of-type,
+    .candidate-search-form .search-btn {
+        border-radius: var(--radius-lg);
+        border-left: 2px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .candidate-search-form .search-btn {
+        width: 100%;
+    }
+}
+
+.candidate-search-count {
+    margin-top: 0.75rem;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.92rem;
+}
+
+.dashboard-stack {
+    padding-top: 1.75rem;
+}
+
+body.candidate-theme .candidate-job-card {
+    cursor: pointer;
+    border-top: 4px solid var(--primary-blue);
+    transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+}
+
+body.candidate-theme .candidate-job-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+    border-color: rgba(37, 99, 235, 0.18);
+}
+
+.candidate-job-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+.candidate-job-card h4 {
+    margin: 0 0 0.5rem;
+}
+
+.candidate-job-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    color: var(--gray-600);
+    font-size: 0.92rem;
+}
+
+.candidate-job-meta span {
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--radius-full);
+    background: var(--gray-100);
+}
+
+.candidate-job-card .apply-hint {
+    margin-top: 1rem;
+    font-weight: 600;
+    color: var(--primary-blue);
+}
+
+.empty-state-card {
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.empty-state-card h3 {
+    margin-bottom: 0.5rem;
+}
+
+.empty-state-card p {
+    color: var(--gray-600);
+}
+
+.empty-state-inline {
+    padding: 1rem 1.25rem;
+    color: var(--gray-600);
+    background: var(--gray-50);
+    border: 1px dashed var(--gray-300);
+    border-radius: var(--radius-md);
+}
+
+.apply-modal {
+    max-width: 560px;
+}
+
+.apply-modal .modal-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.apply-modal .modal-header h2 {
+    margin: 0;
+}
+
+.apply-modal .modal-close {
+    border: 0;
+    background: transparent;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--gray-500);
+}
+
+.apply-modal .modal-close:hover {
+    color: var(--gray-900);
+}
+
+.apply-details {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1rem 0 1.5rem;
+}
+
+.apply-details div {
+    padding: 0.85rem 1rem;
+    background: var(--gray-50);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--gray-200);
+}
+
+.apply-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.btn-secondary-outline {
+    border: 1px solid var(--gray-300);
+    background: var(--white);
+    color: var(--gray-700);
+}
+
+.btn-secondary-outline:hover {
+    background: var(--gray-50);
+}
+
+.mini-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.mini-list div {
+    padding: 0.85rem 1rem;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-md);
+    color: var(--gray-700);
+}
+
+@media (max-width: 900px) {
+    .dashboard-stack {
+        padding: 0 1rem 2rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .candidate-search-strip {
+        padding: 1.25rem;
+    }
+
+    .candidate-search-box {
+        padding: 1rem;
+    }
+
+    .dashboard-stack {
+        padding-top: 1.25rem;
+    }
+}
 
 .application-list {
     display: flex;
@@ -1369,9 +1676,6 @@ button {
     margin: 0;
 }
 
-/* ============================================
-   JOBS GRID
-   ============================================ */
 
 .jobs-controls {
     display: flex;
@@ -1514,9 +1818,6 @@ button {
     font-weight: 600;
 }
 
-/* ============================================
-   JOB DETAIL PAGE
-   ============================================ */
 
 .job-detail-container {
     max-width: 1200px;
@@ -1676,9 +1977,6 @@ button {
     text-align: center;
 }
 
-/* ============================================
-   CANDIDATES GRID
-   ============================================ */
 
 .candidates-filters {
     display: flex;
@@ -1708,11 +2006,6 @@ button {
     border-color: var(--primary-yellow);
 }
 
-
-
-/* ============================================
-   MESSAGES / CHAT
-   ============================================ */
 
 .messages-container {
     display: grid;
@@ -1861,9 +2154,6 @@ button {
     cursor: pointer;
 }
 
-/* ============================================
-   SETTINGS
-   ============================================ */
 
 .settings-container {
     max-width: 600px;
@@ -1965,17 +2255,10 @@ button {
     color: #7F1D1D;
 }
 
-/* ============================================
-   EMPLOYER JOB FORM
-   ============================================ */
-
 .job-form {
     max-width: 700px;
 }
 
-/* ============================================
-   JOBS TABLE
-   ============================================ */
 
 .jobs-table-container {
     overflow-x: auto;
@@ -2023,9 +2306,6 @@ button {
 
 
 
-/* ============================================
-   MODALS
-   ============================================ */
 
 .modal {
     display: none;
@@ -2302,9 +2582,7 @@ button {
     }
 }
 
-/* ============================================
-   DROPDOWN MENUS
-   ============================================ */
+
 
 .dropdown-menu {
     display: none;
@@ -2401,9 +2679,6 @@ button {
     min-width: 200px;
 }
 
-/* ============================================
-   UTILITY CLASSES
-   ============================================ */
 
 .link-text {
     color: var(--gray-600);
@@ -2433,9 +2708,6 @@ button {
     color: var(--primary-yellow-dark);
 }
 
-/* ============================================
-   RESPONSIVE DESIGN
-   ============================================ */
 
 @media (max-width: 1024px) {
     .hero::before {
@@ -2749,9 +3021,7 @@ button {
     }
 }
 
-/* ============================================
-   ANIMATIONS & TRANSITIONS
-   ============================================ */
+
 
 @keyframes pulse {
     0%, 100% {
@@ -2810,9 +3080,7 @@ html {
 }
 
 
-/* ============================================
-   MODERN AUTH PAGES - CENTERED & THEMED
-   ============================================ */
+
 
 /* Candidate Theme - Blue */
 .candidate-theme {
@@ -3072,7 +3340,7 @@ body.candidate-theme .auth-box-modern.candidate-card:hover {
     }
 }
 
-/* Page Center Helper (for backward compatibility) */
+/* Page Center */
 .page-center {
     display: flex;
     align-items: center;

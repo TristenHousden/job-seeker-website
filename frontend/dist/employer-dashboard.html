@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employer Dashboard - Intelligent Talent Matching Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="employer-theme employer-bg">
+    <nav class="navbar navbar-light">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <span class="logo-icon">🧠</span>
+                <span>Intelligent Talent Matching Platform</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="landing.html">Home</a></li>
+                <li><a href="create-job.html" class="btn-accent">+ Create Job</a></li>
+                <li><a href="register-employer.html" class="btn-primary">⚙ Update Company</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="candidate-search-strip">
+        <div class="candidate-search-panel">
+            <div class="candidate-search-copy">
+                <h1>Welcome back, Employer</h1>
+                <p class="candidate-search-kicker">Find candidates</p>
+            </div>
+
+            <div class="candidate-search-box">
+                <div class="candidate-search-form">
+                    <input type="search" id="searchCandidates" class="search-input" placeholder="Name, skills, or role">
+                    <input type="search" id="searchLocationEmp" class="search-input" placeholder="Location">
+                    <input type="search" id="searchSkills" class="search-input" placeholder="Skills (comma separated)">
+                    <button type="button" class="search-btn" aria-label="Search candidates">🔎</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="dashboard-stack">
+        <section class="content-section" id="candidates">
+            <div class="section-header">
+                <h1>Top Candidate Matches</h1>
+                <p>Candidates will appear here when the matching engine returns results.</p>
+            </div>
+            <div class="dashboard-section-card empty-state-card" id="employerCandidateList">
+                <h3>No candidate matches yet</h3>
+                <p>Once candidates are returned by the platform, you can filter them using the fields above.</p>
+            </div>
+        </section>
+
+        <section class="content-section" id="listings">
+            <div class="section-header">
+                <h1>Job Listings</h1>
+                <p>Manage your active job listings and view applicant counts.</p>
+                <a href="create-job.html" class="btn-accent">Create Job</a>
+            </div>
+            <div class="dashboard-section-card">
+                <h3>Your Listings</h3>
+                <div class="empty-state-inline">No listings yet.</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const searchCandidatesInput = document.getElementById('searchCandidates');
+        const searchLocationEmpInput = document.getElementById('searchLocationEmp');
+        const searchSkillsInput = document.getElementById('searchSkills');
+        const searchCandidatesBtn = document.querySelector('.candidate-search-form .search-btn');
+        const searchResultsCountEmp = document.getElementById('searchResultsCountEmp');
+        const employerCandidateCards = Array.from(document.querySelectorAll('.employer-candidate-card'));
+
+        function updateSearchResultsCountEmp() {
+            const visible = employerCandidateCards.filter(c => c.style.display !== 'none').length;
+            searchResultsCountEmp.textContent = `${visible} candidate${visible === 1 ? '' : 's'} shown`;
+        }
+
+        function filterCandidates() {
+            const q = (searchCandidatesInput?.value || '').toLowerCase().trim();
+            const loc = (searchLocationEmpInput?.value || '').toLowerCase().trim();
+            const skillsTerm = (searchSkillsInput?.value || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+
+            employerCandidateCards.forEach(card => {
+                const text = [card.dataset.name, card.dataset.skills, card.dataset.location, card.textContent].join(' ').toLowerCase();
+                const matchesQ = q === '' || text.includes(q);
+                const matchesLoc = loc === '' || text.includes(loc);
+                const matchesSkills = skillsTerm.length === 0 || skillsTerm.every(skill => text.includes(skill));
+                card.style.display = (matchesQ && matchesLoc && matchesSkills) ? '' : 'none';
+            });
+
+            updateSearchResultsCountEmp();
+        }
+
+        searchCandidatesInput && searchCandidatesInput.addEventListener('input', filterCandidates);
+        searchLocationEmpInput && searchLocationEmpInput.addEventListener('input', filterCandidates);
+        searchSkillsInput && searchSkillsInput.addEventListener('input', filterCandidates);
+        searchCandidatesBtn && searchCandidatesBtn.addEventListener('click', filterCandidates);
+        updateSearchResultsCountEmp();
+    </script>
+
+    <script src="script.js"></script>
+</body>
+</html>
