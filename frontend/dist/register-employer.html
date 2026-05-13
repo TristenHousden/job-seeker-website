@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Talent Matching Platform - Employer Registration</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="employer-theme">
+    <nav class="navbar navbar-light">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <span class="logo-icon">🧠</span>
+                <span>Intelligent Talent Matching Platform</span>
+            </div>
+            <a href="landing.html" class="btn-text">Back</a>
+        </div>
+    </nav>
+
+    <main class="auth-container-centered employer-bg">
+        <div class="auth-box-modern employer-card">
+            <div class="auth-header">
+                <div class="auth-icon employer-icon">🏢</div>
+                <h1>Create Your Employer Account</h1>
+                <p class="auth-subtitle">Start hiring top talent and manage your team</p>
+            </div>
+
+            <form onsubmit="handleRegisterEmployer(event)" class="employer-form">
+                <div class="form-section-modern">
+                    <h3 class="form-section-title">Company Information</h3>
+                    
+                    <div class="form-group">
+                        <label for="employer-company">Company Name</label>
+                        <input type="text" id="employer-company" placeholder="Acme Inc." required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="employer-email">Company Email</label>
+                        <input type="email" id="employer-email" placeholder="hello@company.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="employer-password">Password</label>
+                        <input type="password" id="employer-password" placeholder="••••••••" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="employer-confirm-password">Confirm Password</label>
+                        <input type="password" id="employer-confirm-password" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <div class="form-section-modern">
+                    <h3 class="form-section-title">Business Details</h3>
+                    
+                    <div class="form-group">
+                        <label for="employer-industry">Industry</label>
+                        <select id="employer-industry" required>
+                            <option value="">Select industry</option>
+                            <option value="tech">Technology</option>
+                            <option value="finance">Finance</option>
+                            <option value="healthcare">Healthcare</option>
+                            <option value="retail">Retail</option>
+                            <option value="education">Education</option>
+                            <option value="manufacturing">Manufacturing</option>
+                            <option value="marketing">Marketing & Advertising</option>
+                            <option value="consulting">Consulting</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="employer-description">Company Description</label>
+                        <textarea id="employer-description" placeholder="Tell us about your company, mission, and culture..." rows="4"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="employer-website">Company Website</label>
+                        <input type="url" id="employer-website" placeholder="https://www.company.com" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-accent-full employer-btn">Create Account</button>
+            </form>
+
+            <p class="auth-footer">Already have an account? <a href="landing.html?open=signin" class="link-primary">Sign in</a></p>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
