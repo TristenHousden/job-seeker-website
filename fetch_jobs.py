@@ -3,18 +3,23 @@ import random
 import json
 
 class Coordinates:
-    def __init__(self, lat, long):
+    def __init__(self, lat, long, width = 0, height = 0):
         self.latitude = lat
         self.longitude = long
+        self.width = width
+        self.height = height
 
     def to_dict(self):
         return {
-            "lat": self.latitude,
-            "long": self.longitude
+            "lat": format(self.latitude, ".6f"),
+            "long": format(self.longitude, ".6f")
         }
 
-    def get_random_coords_in_radius(self, rad): 
-        return Coordinates(0, 0)
+    def get_random_coords_in_radius(self): 
+        return Coordinates(
+            self.latitude + random.uniform(self.width * -1.0, self.width),
+            self.longitude + random.uniform(self.height * -1.0, self.height),
+        )
 
 class Job:
     def __init__(self, name, edu, work, addr, coords):
@@ -41,6 +46,7 @@ def encode_to_json(data):
     res = json.dumps(json_output, indent=4)
     with open("output.json", "w") as file:
         file.write(res)
+        file.close()
 
 def main():
     num_of_entries = 50;
@@ -50,6 +56,21 @@ def main():
     # major_city_coords = {
     #     "Sydney NSW": Coordinates(0, 1)
     # }
+
+    locations = {}
+    cities = []
+    with open("location.json", "r") as file:
+        json_data = file.read()
+        res = json.loads(json_data)
+        for location in res:
+            locations[location["city"] + ", " + location["state"]] = Coordinates(
+                location["lat"], 
+                location["long"], 
+                location["width"], 
+                location["height"]
+            )
+            cities.append(location["city"] + ", " + location["state"])
+        file.close()
 
     # picked at random
     education_level = [
@@ -72,12 +93,14 @@ def main():
         job_company_name = fake.company()
         job_required_edu = education_level[random.randint(0, 4)]
         job_work_mode = work_mode[random.randint(0, 2)]
-        job_address = fake.address()
 
+        city = cities[random.randint(0, len(cities) - 1)]
+        job_coordinates = locations[city].get_random_coords_in_radius()
+
+        job_address = fake.address()
         job_address = job_address.split("\n")
         job_address = job_address[0]
-
-        job_coordinates = Coordinates(0, 0)
+        job_address = job_address + ", " + city
 
         data[fake.name()] = Job(
             job_company_name,
