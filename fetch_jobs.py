@@ -1,13 +1,36 @@
 from faker import Faker
+import random
 import json
 
-class Job:
-    def __init__(self, name):
-        self.name = name
+class Coordinates:
+    def __init__(self, lat, long):
+        self.latitude = lat
+        self.longitude = long
 
     def to_dict(self):
         return {
-            "name": self.name
+            "lat": self.latitude,
+            "long": self.longitude
+        }
+
+    def get_random_coords_in_radius(self, rad): 
+        return Coordinates(0, 0)
+
+class Job:
+    def __init__(self, name, edu, work, addr, coords):
+        self.name = name
+        self.education_level = edu
+        self.work_mode = work
+        self.address = addr
+        self.coordinates = coords
+
+    def to_dict(self):
+        return {
+            "company_name": self.name,
+            "required_education": self.education_level,
+            "work_mode": self.work_mode,
+            "address": self.address,
+            "coordinates": self.coordinates.to_dict()
         }
 
 def encode_to_json(data):
@@ -24,9 +47,57 @@ def main():
     data = {}
     fake = Faker()
 
+    # major_city_coords = {
+    #     "Sydney NSW": Coordinates(0, 1)
+    # }
+
+    # picked at random
+    education_level = [
+        "High School",
+        "Diploma",
+        "Bachelors Degree",
+        "Masters Degree",
+        "PhD"
+    ]
+
+    # picked at random
+    work_mode = [
+        "On-Site",
+        "Remote",
+        "Hybrid"
+    ]
+
     # we will use a while loop in order to ensure there are N entries
     while len(data) < num_of_entries:
-        data[fake.name()] = Job(fake.name());
+        job_company_name = fake.company()
+        job_required_edu = education_level[random.randint(0, 4)]
+        job_work_mode = work_mode[random.randint(0, 2)]
+        job_address = fake.address()
+
+        job_address = job_address.split("\n")
+        job_address = job_address[0]
+
+        job_coordinates = Coordinates(0, 0)
+
+        data[fake.name()] = Job(
+            job_company_name,
+            job_required_edu,
+            job_work_mode,
+            job_address,
+            job_coordinates
+        );
+
+        # NOTE: business ID is from a list(json)
+        # NOTE: required skills is apart of an array
+        # NOTE: required education will be picked from a random
+
+        # NOTE: every 0.1 is 1km for geocoding
+        # NOTE: the lat and long does not have to be pin point accurate
+        # NOTE: geocding will find the nearest to the coordinates.
+
+        # NOTE: Use the lat and long as real working coords, but use a fake 
+        # address for that location
+
 
     # encode the data into json
     encode_to_json(data)
