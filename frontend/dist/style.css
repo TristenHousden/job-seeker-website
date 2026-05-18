@@ -576,6 +576,20 @@ button {
     color: var(--white);
 }
 
+/* Mixed blue/yellow button used for landing modal sign-in */
+.btn-mixed-primary {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--accent-yellow) 100%);
+    color: var(--white);
+    box-shadow: var(--shadow-sm);
+}
+
+.btn-mixed-primary:hover {
+    background: linear-gradient(135deg, var(--primary-blue-dark) 0%, var(--accent-yellow-dark) 100%);
+    color: var(--white);
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35), var(--shadow-lg);
+    transform: translateY(-2px);
+}
+
 .navbar-search {
     flex: 1;
     max-width: 400px;
