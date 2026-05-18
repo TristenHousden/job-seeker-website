@@ -16,7 +16,7 @@
             <ul class="nav-menu">
                 <li><a href="landing.html">Home</a></li>
                 <li><a href="create-job.html" class="btn-accent">+ Create Job</a></li>
-                <li><a href="register-employer.html" class="btn-primary">⚙ Update Company</a></li>
+                <li><a href="employer-profile.html" class="btn-primary">⚙ Update Company</a></li>
             </ul>
         </div>
     </nav>
@@ -34,6 +34,11 @@
                     <input type="search" id="searchLocationEmp" class="search-input" placeholder="Location">
                     <input type="search" id="searchSkills" class="search-input" placeholder="Skills (comma separated)">
                     <button type="button" class="search-btn" aria-label="Search candidates">🔎</button>
+                    <button type="button" id="openCandidateFilterBtn" class="filter-btn" aria-label="Filter candidates">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                            <path fill="currentColor" d="M3 5h18l-7 7v6l-4-2v-4L3 5z" />
+                        </svg>
+                    </button>
                 </div>
             </div>
         </div>
@@ -100,6 +105,65 @@
         updateSearchResultsCountEmp();
     </script>
 
+    <!-- Candidate Filter Modal -->
+    <div id="candidateFilterModal" class="modal" aria-hidden="true">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="candidateFilterTitle">
+            <div class="modal-header">
+                <h2 id="candidateFilterTitle">Filter Candidates</h2>
+                <button type="button" class="modal-close" id="closeCandidateFilterModal">&times;</button>
+            </div>
+            <div class="form-group">
+                <label for="candidateFilterLocation">Location</label>
+                <input id="candidateFilterLocation" type="text" placeholder="e.g., Sydney">
+            </div>
+            <div class="form-group">
+                <label for="candidateFilterSkills">Skills (comma separated)</label>
+                <input id="candidateFilterSkills" type="text" placeholder="e.g., React, SQL">
+            </div>
+            <div class="form-row">
+                <button type="button" id="applyCandidateFilters" class="btn-accent">Apply Filters</button>
+                <button type="button" id="clearCandidateFilters" class="btn-primary">Clear</button>
+            </div>
+        </div>
+    </div>
+
     <script src="script.js"></script>
+    <script>
+        const candidateFilterModal = document.getElementById('candidateFilterModal');
+        const openCandidateFilterBtn = document.getElementById('openCandidateFilterBtn');
+        const closeCandidateFilterModal = document.getElementById('closeCandidateFilterModal');
+        const applyCandidateFiltersBtn = document.getElementById('applyCandidateFilters');
+        const clearCandidateFiltersBtn = document.getElementById('clearCandidateFilters');
+
+        function openCandidateFilter() {
+            candidateFilterModal.classList.add('active');
+            candidateFilterModal.setAttribute('aria-hidden', 'false');
+        }
+        function closeCandidateFilter() {
+            candidateFilterModal.classList.remove('active');
+            candidateFilterModal.setAttribute('aria-hidden', 'true');
+        }
+
+        openCandidateFilterBtn?.addEventListener('click', openCandidateFilter);
+        closeCandidateFilterModal?.addEventListener('click', closeCandidateFilter);
+        candidateFilterModal?.addEventListener('click', e => { if (e.target === candidateFilterModal) closeCandidateFilter(); });
+
+        applyCandidateFiltersBtn?.addEventListener('click', () => {
+            const location = document.getElementById('candidateFilterLocation').value.trim().toLowerCase();
+            const skillsRaw = document.getElementById('candidateFilterSkills').value.trim();
+            const skills = skillsRaw ? skillsRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) : [];
+            window.candidateFilters = { location, skills };
+            closeCandidateFilter();
+            if (typeof renderCandidatesGrid === 'function') renderCandidatesGrid();
+        });
+
+        clearCandidateFiltersBtn?.addEventListener('click', () => {
+            window.candidateFilters = null;
+            document.getElementById('candidateFilterLocation').value = '';
+            document.getElementById('candidateFilterSkills').value = '';
+            closeCandidateFilter();
+            if (typeof renderCandidatesGrid === 'function') renderCandidatesGrid();
+        });
+    </script>
 </body>
 </html>
