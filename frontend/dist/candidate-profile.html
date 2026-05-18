@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Profile - Intelligent Talent Matching Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="candidate-theme">
+    <nav class="navbar navbar-light">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <span class="logo-icon">🧠</span>
+                <span>Intelligent Talent Matching Platform</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="candidate-dashboard.html">Dashboard</a></li>
+                <li><a href="membership-candidate.html" class="btn-accent">Membership</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="dashboard-stack">
+        <section class="content-section">
+            <div class="section-header">
+                <h1>Your Profile</h1>
+                <p>Manage your profile details below. Click the edit icon to update a field.</p>
+            </div>
+
+            <div class="dashboard-section-card profile-card-grid" id="profileCard">
+                <div class="profile-field-card">
+                    <label>Full name</label>
+                    <span id="pf-fullName" class="field-value">—</span>
+                    <button class="field-edit" data-field="fullName" aria-label="Edit full name">✎</button>
+                </div>
+
+                <div class="profile-field-card">
+                    <label>Email</label>
+                    <span id="pf-email" class="field-value">—</span>
+                    <button class="field-edit" data-field="email" aria-label="Edit email">✎</button>
+                </div>
+
+                <div class="profile-field-card">
+                    <label>Phone</label>
+                    <span id="pf-phone" class="field-value">—</span>
+                    <button class="field-edit" data-field="phone" aria-label="Edit phone">✎</button>
+                </div>
+
+                <div class="profile-field-card">
+                    <label>Education</label>
+                    <span id="pf-education" class="field-value">—</span>
+                    <button class="field-edit" data-field="education" aria-label="Edit education">✎</button>
+                </div>
+
+                <div class="profile-field-card">
+                    <label>Years of experience</label>
+                    <span id="pf-yearsOfExperience" class="field-value">—</span>
+                    <button class="field-edit" data-field="yearsOfExperience" aria-label="Edit years of experience">✎</button>
+                </div>
+
+                <div class="profile-field-card">
+                    <label>Skills</label>
+                    <span id="pf-skills" class="field-value">—</span>
+                    <button class="field-edit" data-field="skills" aria-label="Edit skills">✎</button>
+                </div>
+
+                <div class="profile-field-card">
+                    <label>Location</label>
+                    <span id="pf-locationName" class="field-value">—</span>
+                    <button class="field-edit" data-field="locationName" aria-label="Edit location">✎</button>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <div id="editFieldModal" class="modal" aria-hidden="true">
+        <div class="modal-content" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <h2 id="editFieldTitle">Edit</h2>
+                <button type="button" class="modal-close" id="closeEditFieldModal">&times;</button>
+            </div>
+            <div class="form-group">
+                <input id="editFieldInput" type="text">
+            </div>
+            <div class="form-row">
+                <button id="saveFieldBtn" class="btn-accent">Save</button>
+                <button id="cancelFieldBtn" class="btn-primary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Load profile and wire edit buttons
+        async function loadCandidateProfile() {
+            try {
+                const profile = await profileAPI.getCandidate().catch(() => null) || JSON.parse(localStorage.getItem('candidateProfile') || '{}');
+                document.getElementById('pf-fullName').textContent = profile.fullName || profile.name || '—';
+                document.getElementById('pf-email').textContent = profile.email || localStorage.getItem('userEmail') || '—';
+                document.getElementById('pf-phone').textContent = profile.phone || '—';
+                document.getElementById('pf-education').textContent = profile.education || '—';
+                document.getElementById('pf-yearsOfExperience').textContent = profile.yearsOfExperience ?? '—';
+                document.getElementById('pf-skills').textContent = (profile.skills || []).join(', ');
+                document.getElementById('pf-locationName').textContent = profile.locationName || '—';
+                window._candidateProfile = profile;
+            } catch (err) {
+                console.error('Failed to load candidate profile', err);
+            }
+        }
+
+        function openEditField(field) {
+            const modal = document.getElementById('editFieldModal');
+            const input = document.getElementById('editFieldInput');
+            const title = document.getElementById('editFieldTitle');
+            title.textContent = `Edit ${field}`;
+            input.value = (window._candidateProfile && window._candidateProfile[field]) || '';
+            modal.classList.add('active'); modal.setAttribute('aria-hidden','false');
+            modal.dataset.field = field;
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editFieldModal');
+            modal.classList.remove('active'); modal.setAttribute('aria-hidden','true');
+        }
+
+        document.querySelectorAll('.field-edit').forEach(btn => {
+            btn.addEventListener('click', () => openEditField(btn.dataset.field));
+        });
+
+        document.getElementById('closeEditFieldModal').addEventListener('click', closeEditModal);
+        document.getElementById('cancelFieldBtn').addEventListener('click', closeEditModal);
+
+        document.getElementById('saveFieldBtn').addEventListener('click', async () => {
+            const modal = document.getElementById('editFieldModal');
+            const field = modal.dataset.field;
+            const value = document.getElementById('editFieldInput').value.trim();
+
+            // Update local copy and try to send to API
+            window._candidateProfile = window._candidateProfile || {};
+            if (field === 'skills') {
+                window._candidateProfile.skills = value.split(',').map(s => s.trim()).filter(Boolean);
+            } else if (field === 'yearsOfExperience') {
+                window._candidateProfile.yearsOfExperience = parseInt(value, 10) || 0;
+            } else {
+                window._candidateProfile[field] = value;
+            }
+
+            try {
+                await profileAPI.updateCandidate(window._candidateProfile).catch(() => null);
+            } catch (e) {
+                console.warn('Profile update failed, saving locally');
+            }
+
+            // reflect changes in UI
+            loadCandidateProfile();
+            closeEditModal();
+        });
+
+        loadCandidateProfile();
+    </script>
+</body>
+</html>

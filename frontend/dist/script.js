@@ -143,6 +143,24 @@ const profileAPI = {
     }
 };
 
+// Membership helpers (stored locally for frontend-only gating)
+function getMembershipStatus() {
+    // returns 'member' or 'free'
+    return localStorage.getItem('membership') || 'free';
+}
+
+function setMembershipStatus(status) {
+    localStorage.setItem('membership', status);
+    if (status === 'member') {
+        // set expiry one month from now
+        const now = new Date();
+        const expiry = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
+        localStorage.setItem('membershipExpiry', expiry.toISOString());
+    } else {
+        localStorage.removeItem('membershipExpiry');
+    }
+}
+
 
 // STATE MANAGEMENT
 
@@ -540,15 +558,22 @@ function renderJobsGrid() {
     const grid = document.getElementById('jobsGrid');
     if (!grid) return;
     grid.innerHTML = '<p>Loading jobs...</p>';
+    // If filters are set, use jobsAPI.search, otherwise use recommendations
+    const filters = window.jobFilters || null;
+    const fetcher = filters ? jobsAPI.search(filters) : jobsAPI.getRecommendations();
 
-    jobsAPI.getRecommendations()
+    fetcher
         .then(jobs => {
             if (!jobs || jobs.length === 0) {
                 grid.innerHTML = '<p style="text-align:center; color:var(--gray-600)">No jobs available.</p>';
                 return;
             }
 
-            grid.innerHTML = jobs.map(job => `
+            // Enforce membership limits: free users see top 10 only
+            const membership = getMembershipStatus();
+            const visibleJobs = (membership === 'member') ? jobs : jobs.slice(0, 10);
+
+            grid.innerHTML = visibleJobs.map(job => `
                 <div class="job-card">
                     <div class="job-card-header">
                         <h3>${job.title || 'Untitled'}</h3>
@@ -725,7 +750,35 @@ function initializeEmployerDashboard() {
 }
 
 function renderCandidatesGrid() {
-    const grid = document.getElementById('candidatesGrid');
+    const grid = document.getElementById('candidatesGrid') || document.getElementById('employerCandidateList');
+    // If we have a DOM list of candidate cards, filter them client-side using candidateFilters
+    const cards = Array.from(document.querySelectorAll('.employer-candidate-card'));
+    const filters = window.candidateFilters || null;
+
+    if (cards && cards.length > 0) {
+        cards.forEach(card => {
+            let visible = true;
+            if (filters) {
+                if (filters.location && !(card.dataset.location || '').toLowerCase().includes(filters.location)) visible = false;
+                if (filters.skills && filters.skills.length > 0) {
+                    const cardSkills = (card.dataset.skills || '').toLowerCase();
+                    if (!filters.skills.every(s => cardSkills.includes(s))) visible = false;
+                }
+            }
+            card.style.display = visible ? '' : 'none';
+        });
+
+        // Update a count if present
+        const countElem = document.getElementById('searchResultsCountEmp');
+        if (countElem) {
+            const visible = cards.filter(c => c.style.display !== 'none').length;
+            countElem.textContent = `${visible} candidate${visible === 1 ? '' : 's'} shown`;
+        }
+
+        return;
+    }
+
+    // Fallback message when no candidate cards exist on the page
     if (!grid) return;
     grid.innerHTML = '<p style="text-align:center; color:var(--gray-600)">Candidate list will load from the API when available.</p>';
 }

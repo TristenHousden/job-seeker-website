@@ -215,6 +215,23 @@ button {
     font-size: 1.1rem;
 }
 
+/* Candidate theme: make accent buttons blue instead of yellow */
+.candidate-theme .btn-accent,
+.candidate-theme .btn-accent-full,
+.candidate-theme .btn-accent-large {
+    background-color: var(--primary-blue);
+    color: var(--white);
+}
+
+.candidate-theme .btn-accent:hover,
+.candidate-theme .btn-accent-full:hover,
+.candidate-theme .btn-accent-large:hover {
+    background-color: var(--primary-blue-dark);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    color: var(--white);
+}
+
 .btn-hero {
     display: inline-flex;
     align-items: center;
@@ -258,6 +275,138 @@ button {
 
 .btn-danger:hover {
     background-color: #DC2626;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+/* Utility: full-width button variant */
+.btn-full {
+    width: 100%;
+    display: block;
+    padding: 1rem;
+    text-align: center;
+}
+
+/* Within dashboard cards, stack action buttons vertically and make them full-width */
+.dashboard-section-card .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+/* Membership price label */
+.membership-price {
+    margin-top: 0.5rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--gray-800);
+}
+
+.membership-price .price-amount {
+    color: var(--primary-blue);
+    margin-left: 0.5rem;
+}
+
+.membership-expiry {
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+    color: var(--gray-600);
+}
+
+.membership-expiry .expiry-label {
+    display: inline-block;
+    margin-right: 0.5rem;
+    color: var(--gray-700);
+    font-weight: 600;
+}
+
+.membership-expiry .expiry-date {
+    display: inline-block;
+    background: linear-gradient(90deg, rgba(37,99,235,0.1), rgba(37,99,235,0.03));
+    color: var(--primary-blue);
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.employer-theme .membership-expiry .expiry-date {
+    background: linear-gradient(90deg, rgba(250,204,21,0.12), rgba(250,204,21,0.03));
+    color: var(--primary-yellow);
+}
+
+/* Profile layout */
+.profile-card-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+.profile-field-card {
+    position: relative;
+    padding: 1.25rem 1.25rem 1rem;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(180deg, var(--white) 0%, var(--gray-50) 100%);
+    box-shadow: var(--shadow-sm);
+    min-height: 120px;
+}
+
+.profile-field-card label {
+    display: block;
+    padding-right: 2.5rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+    margin-bottom: 0.75rem;
+}
+
+.profile-field-card .field-value {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--gray-900);
+    word-break: break-word;
+}
+
+.profile-field-card .field-edit {
+    position: absolute;
+    top: 0.9rem;
+    right: 0.9rem;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    border: 1px solid var(--gray-200);
+    background: var(--white);
+    color: var(--primary-blue);
+    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+}
+
+.candidate-theme .profile-field-card .field-edit {
+    color: var(--primary-blue);
+}
+
+.employer-theme .profile-field-card .field-edit {
+    color: var(--primary-yellow-dark);
+}
+
+/* Employer theme overrides: price and primary full button use yellow */
+.employer-theme .membership-price .price-amount {
+    color: var(--primary-yellow);
+}
+
+.employer-theme .btn-primary-full {
+    background-color: var(--primary-yellow);
+    color: var(--gray-900);
+}
+
+.employer-theme .btn-primary-full:hover {
+    background-color: var(--primary-yellow-dark);
+    color: var(--gray-900);
     transform: translateY(-2px);
     box-shadow: var(--shadow-md);
 }
@@ -1385,6 +1534,26 @@ body.employer-theme .stats-card {
     color: var(--primary-blue);
 }
 
+/* Filter button next to search - visually match the search button */
+.candidate-search-form .filter-btn {
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--primary-blue);
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-left: 0.5rem;
+}
+
+.candidate-search-form .filter-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
 /* Employer theme overrides: yellow header and yellow-tinted inputs */
 body.employer-theme .candidate-search-strip {
     background: linear-gradient(90deg, var(--primary-yellow) 0%, var(--primary-yellow-dark) 100%);
@@ -1414,6 +1583,11 @@ body.employer-theme .candidate-search-form .search-input {
 }
 
 body.employer-theme .candidate-search-form .search-btn {
+    color: var(--primary-yellow-dark);
+}
+
+/* Employer theme filter button color */
+body.employer-theme .candidate-search-form .filter-btn {
     color: var(--primary-yellow-dark);
 }
 
@@ -1573,6 +1747,20 @@ body.candidate-theme .candidate-job-card:hover {
 
 .btn-secondary-outline:hover {
     background: var(--gray-50);
+}
+
+/* Grey button for neutral actions like 'Cancel Membership' */
+.btn-grey {
+    background: var(--gray-200);
+    color: var(--gray-900);
+    border: 1px solid rgba(15,23,42,0.06);
+    padding: 0.6rem 1rem;
+    border-radius: var(--radius-lg);
+    font-weight: 600;
+}
+
+.btn-grey:hover {
+    background: var(--gray-300);
 }
 
 .mini-list {
