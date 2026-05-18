@@ -154,7 +154,7 @@ button {
 .btn-primary-large {
     background-color: var(--primary-blue);
     color: var(--white);
-    padding: 0.75rem 1.5rem;
+    padding: 0.9rem 1.8rem;
     border-radius: var(--radius-lg);
     font-weight: 600;
     font-size: 1rem;
@@ -171,12 +171,12 @@ button {
 
 .btn-primary-full {
     width: 100%;
-    padding: 1rem;
+    padding: 1.1rem;
     font-size: 1.05rem;
 }
 
 .btn-primary-small {
-    padding: 0.5rem 1rem;
+    padding: 0.6rem 1.2rem;
     font-size: 0.9rem;
 }
 
@@ -190,7 +190,7 @@ button {
 .btn-accent-large {
     background-color: var(--primary-yellow);
     color: var(--gray-900);
-    padding: 0.75rem 1.5rem;
+    padding: 0.9rem 1.8rem;
     border-radius: var(--radius-lg);
     font-weight: 600;
     font-size: 1rem;
@@ -206,7 +206,7 @@ button {
 
 .btn-accent-full {
     width: 100%;
-    padding: 1rem;
+    padding: 1.1rem;
     font-size: 1.05rem;
 }
 
@@ -266,7 +266,7 @@ button {
 .btn-danger {
     background-color: #EF4444;
     color: var(--white);
-    padding: 0.75rem 1.5rem;
+    padding: 0.9rem 1.8rem;
     border-radius: var(--radius-lg);
     font-weight: 600;
     box-shadow: var(--shadow-sm);
@@ -279,11 +279,34 @@ button {
     box-shadow: var(--shadow-md);
 }
 
+/* Secondary Button - Dashboard buttons */
+.btn-secondary {
+    background-color: var(--gray-200);
+    color: var(--gray-800);
+    padding: 0.9rem 1.8rem;
+    border-radius: var(--radius-lg);
+    font-weight: 600;
+    font-size: 1rem;
+    box-shadow: var(--shadow-sm);
+    transition: all var(--transition-fast);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-secondary:hover {
+    background-color: var(--gray-300);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    color: var(--gray-900);
+}
+
 /* Utility: full-width button variant */
 .btn-full {
     width: 100%;
     display: block;
-    padding: 1rem;
+    padding: 1.1rem;
     text-align: center;
 }
 
@@ -392,6 +415,62 @@ button {
 
 .employer-theme .profile-field-card .field-edit {
     color: var(--primary-yellow-dark);
+}
+
+/* Membership status card */
+.membership-status-card {
+    margin-top: 2rem;
+    padding: 1.5rem;
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.02) 0%, rgba(250, 204, 21, 0.02) 100%);
+}
+
+.membership-status-card h3 {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+    color: var(--gray-800);
+    font-size: 1.15rem;
+}
+
+.membership-status-display {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.status-label {
+    font-weight: 600;
+    color: var(--gray-600);
+    font-size: 0.95rem;
+}
+
+.status-value {
+    font-weight: 700;
+    font-size: 1.05rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-lg);
+}
+
+.status-value.status-member {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--accent-yellow) 100%);
+    color: var(--white);
+}
+
+.status-value.status-free {
+    background-color: var(--gray-200);
+    color: var(--gray-700);
+}
+
+.membership-subscribe-btn {
+    display: inline-block;
+    margin-top: 1.5rem;
+    text-decoration: none;
+    color: var(--white) !important;
+}
+
+.membership-subscribe-btn:hover {
+    color: var(--white) !important;
 }
 
 /* Employer theme overrides: price and primary full button use yellow */
@@ -545,7 +624,13 @@ button {
 .nav-menu {
     display: flex;
     list-style: none;
-    gap: 2rem;
+    gap: 1rem;
+    align-items: center;
+}
+
+.nav-menu li {
+    display: flex;
+    align-items: center;
 }
 
 .nav-menu a {
@@ -559,16 +644,106 @@ button {
 }
 
 .nav-menu .btn-primary {
-    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--accent-yellow) 100%);
+    background-color: var(--primary-blue);
     color: var(--white);
     box-shadow: var(--shadow-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.9rem 1.8rem;
 }
 
 .nav-menu .btn-primary:hover {
+    background-color: var(--primary-blue-dark);
+    color: var(--white);
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+}
+
+/* Accent button (yellow) in navbar for employer theme */
+.nav-menu .btn-accent {
+    background-color: var(--primary-yellow);
+    color: var(--gray-900);
+    box-shadow: var(--shadow-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.9rem 1.8rem;
+}
+
+.nav-menu .btn-accent:hover {
+    background-color: var(--primary-yellow-dark);
+    color: var(--gray-900);
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+}
+
+/* Secondary button (Dashboard) in navbar */
+.nav-menu .btn-secondary {
+    background-color: var(--gray-100);
+    color: var(--gray-700);
+    box-shadow: var(--shadow-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.9rem 1.8rem;
+}
+
+.nav-menu .btn-secondary:hover {
+    background-color: var(--gray-200);
+    color: var(--gray-900);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+/* Membership buttons with gradients */
+.nav-menu .membership-btn.btn-primary {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--accent-yellow) 100%);
+    color: var(--white);
+}
+
+.nav-menu .membership-btn.btn-primary:hover {
     background: linear-gradient(135deg, var(--primary-blue-dark) 0%, var(--accent-yellow-dark) 100%);
     color: var(--white);
     box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35), var(--shadow-lg);
+}
+
+.nav-menu .membership-btn.btn-accent {
+    background: linear-gradient(135deg, var(--primary-yellow) 0%, var(--accent-blue) 100%);
+    color: var(--gray-900);
+}
+
+.nav-menu .membership-btn.btn-accent:hover {
+    background: linear-gradient(135deg, var(--primary-yellow-dark) 0%, var(--accent-blue) 100%);
+    color: var(--gray-900);
+    box-shadow: var(--shadow-lg);
+}
+
+/* Circular profile avatar button in navbar (used instead of text Update Profile) */
+.nav-menu .profile-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: linear-gradient(135deg, rgba(37,99,235,0.08), rgba(250,204,21,0.04));
+    color: var(--primary-blue);
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+}
+
+.nav-menu .profile-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+.nav-menu .profile-btn:hover {
     transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    background: linear-gradient(135deg, var(--primary-blue), var(--accent-yellow));
+    color: var(--white);
 }
 
 .nav-menu .btn-primary:focus,
@@ -1757,6 +1932,7 @@ body.candidate-theme .candidate-job-card:hover {
     border: 1px solid var(--gray-300);
     background: var(--white);
     color: var(--gray-700);
+    padding: 0.9rem 1.8rem;
 }
 
 .btn-secondary-outline:hover {
@@ -1768,7 +1944,7 @@ body.candidate-theme .candidate-job-card:hover {
     background: var(--gray-200);
     color: var(--gray-900);
     border: 1px solid rgba(15,23,42,0.06);
-    padding: 0.6rem 1rem;
+    padding: 0.9rem 1.8rem;
     border-radius: var(--radius-lg);
     font-weight: 600;
 }

@@ -14,8 +14,8 @@
                 <span>Intelligent Talent Matching Platform</span>
             </div>
             <ul class="nav-menu">
-                <li><a href="employer-dashboard.html">Dashboard</a></li>
-                <li><a href="membership-employer.html" class="btn-accent">Membership</a></li>
+                <li><a href="employer-dashboard.html" class="btn-accent">Dashboard</a></li>
+                <li><a href="membership-employer.html" class="btn-accent membership-btn">+ Membership</a></li>
             </ul>
         </div>
     </nav>
@@ -52,6 +52,15 @@
                     <button class="field-edit" data-field="email" aria-label="Edit contact email">✎</button>
                 </div>
             </div>
+
+            <div class="dashboard-section-card membership-status-card">
+                <h3>Membership Status</h3>
+                <div class="membership-status-display">
+                    <span class="status-label">Current Status:</span>
+                    <span id="membershipStatusDisplay" class="status-value">—</span>
+                </div>
+                <a href="membership-employer.html" class="btn-accent membership-subscribe-btn">+ Subscribe</a>
+            </div>
         </section>
     </main>
 
@@ -66,7 +75,7 @@
             </div>
             <div class="form-row">
                 <button id="saveFieldBtn" class="btn-accent">Save</button>
-                <button id="cancelFieldBtn" class="btn-primary">Cancel</button>
+                <button id="cancelFieldBtn" class="btn-danger">Cancel</button>
             </div>
         </div>
     </div>
@@ -80,6 +89,15 @@
                 document.getElementById('pf-description').textContent = profile.description || '—';
                 document.getElementById('pf-website').textContent = profile.website || '—';
                 document.getElementById('pf-email').textContent = profile.email || localStorage.getItem('userEmail') || '—';
+                
+                // Update membership status
+                const status = getMembershipStatus();
+                const membershipStatusEl = document.getElementById('membershipStatusDisplay');
+                if (membershipStatusEl) {
+                    membershipStatusEl.textContent = status === 'member' ? 'Member ✓' : 'Free';
+                    membershipStatusEl.className = `status-value ${status === 'member' ? 'status-member' : 'status-free'}`;
+                }
+                
                 window._employerProfile = profile;
             } catch (err) {
                 console.error('Failed to load employer profile', err);
