@@ -210,6 +210,13 @@ function setupEventListeners() {
         openModal('registerTypeModal');
     });
 
+    const signInFromRegisterTrigger = document.getElementById('openSignInFromRegister');
+    signInFromRegisterTrigger?.addEventListener('click', function(e) {
+        e.preventDefault();
+        closeModal('registerTypeModal');
+        openSignInModal();
+    });
+
     document.querySelectorAll('[data-close-modal]').forEach(btn => {
         btn.addEventListener('click', function() {
             const modalId = this.getAttribute('data-close-modal');
@@ -346,22 +353,12 @@ function handleHeroPostJob() {
 
 
 function checkAndNavigate(userRole, destination) {
-    const authToken = getAuthToken();
-    
-    if (authToken && userType === userRole) {
-        // User is already signed in with correct role, navigate directly
-        if (destination === 'candidate-dashboard.html') {
-            window.location.href = destination;
-        } else if (destination === 'employer-dashboard.html') {
-            window.location.href = destination;
-        }
-    } else if (authToken && userType !== userRole) {
-        // User is signed in but with wrong role, show error
-        showErrorModal('Wrong Account Type', `Please sign in with your ${userRole === 'candidate' ? 'candidate' : 'employer'} account.`);
+    if (currentUser && userType === userRole) {
+        // User is already signed in with the expected role, go straight to the destination
+        window.location.href = destination;
     } else {
         // User is not signed in, store destination and open sign-in modal
         localStorage.setItem('redirectAfterSignIn', destination);
-        localStorage.setItem('expectedUserRole', userRole);
         openSignInModal();
     }
 }
@@ -404,16 +401,7 @@ function handleSignIn(e) {
                 });
         })
         .then(() => {
-            const expectedRole = localStorage.getItem('expectedUserRole');
             const redirectDest = localStorage.getItem('redirectAfterSignIn');
-            
-            // Check if user role matches expected role
-            if (expectedRole && userType !== expectedRole) {
-                localStorage.removeItem('redirectAfterSignIn');
-                localStorage.removeItem('expectedUserRole');
-                showErrorModal('Wrong Account Type', `This dashboard requires a ${expectedRole} account. Please sign out and sign in with the correct account.`);
-                return;
-            }
             
             saveToLocalStorage();
             closeSignInModal();
@@ -422,7 +410,6 @@ function handleSignIn(e) {
             // Redirect to stored destination or default dashboard
             const destination = redirectDest || 'candidate-dashboard';
             localStorage.removeItem('redirectAfterSignIn');
-            localStorage.removeItem('expectedUserRole');
             
             setTimeout(() => {
                 if (destination && destination.endsWith('.html')) {
