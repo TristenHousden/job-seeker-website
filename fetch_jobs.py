@@ -22,12 +22,13 @@ class Coordinates:
         )
 
 class Job:
-    def __init__(self, name, edu, work, addr, coords):
+    def __init__(self, name, edu, work, addr, coords, prefix):
         self.name = name
         self.education_level = edu
         self.work_mode = work
         self.address = addr
         self.coordinates = coords
+        self.prefix = prefix
 
     def to_dict(self):
         return {
@@ -35,7 +36,8 @@ class Job:
             "required_education": self.education_level,
             "work_mode": self.work_mode,
             "address": self.address,
-            "coordinates": self.coordinates.to_dict()
+            "coordinates": self.coordinates.to_dict(),
+            "prefix": self.prefix
         }
 
 def encode_to_json(data):
@@ -72,6 +74,14 @@ def main():
             cities.append(location["city"] + ", " + location["state"])
         file.close()
 
+    # parse the prefixes
+    prefixes = []
+    with open("prefixes.json", "r") as file:
+        json_data = file.read()
+        res = json.loads(json_data)
+        for prefix in res:
+            prefixes.append(prefix)
+ 
     # picked at random
     education_level = [
         "High School",
@@ -102,12 +112,15 @@ def main():
         job_address = job_address[0]
         job_address = job_address + ", " + city
 
+        job_prefix = prefixes[random.randint(0, len(prefixes) - 1)]
+
         data[fake.name()] = Job(
             job_company_name,
             job_required_edu,
             job_work_mode,
             job_address,
-            job_coordinates
+            job_coordinates,
+            job_prefix
         );
 
         # NOTE: business ID is from a list(json)
