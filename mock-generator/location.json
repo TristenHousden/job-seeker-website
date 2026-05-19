@@ -1,0 +1,42 @@
+[
+  {
+    "city": "Sydney",
+    "state": "New South Wales",
+    "lat": -33.8688,
+    "long": 151.2093,
+    "width": 0.10,
+    "height": 0.09
+  },
+  {
+    "city": "Melbourne",
+    "state": "Victoria",
+    "lat": -37.8136,
+    "long": 144.9631,
+    "width": 0.10,
+    "height": 0.09
+  },
+  {
+    "city": "Brisbane",
+    "state": "Queensland",
+    "lat": -27.4705,
+    "long": 153.026,
+    "width": 0.04,
+    "height": 0.045
+  },
+  {
+    "city": "Perth",
+    "state": "Western Australia",
+    "lat": -31.9523,
+    "long": 115.8613,
+    "width": 0.04,
+    "height": 0.045
+  },
+  {
+    "city": "Adelaide",
+    "state": "South Australia",
+    "lat": -34.9285,
+    "long": 138.6007,
+    "width": 0.04,
+    "height": 0.045
+  }
+]
