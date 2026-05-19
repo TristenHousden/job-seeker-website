@@ -10,8 +10,7 @@
     <nav class="navbar navbar-light">
         <div class="navbar-container">
             <div class="navbar-logo">
-                <span class="logo-icon">🧠</span>
-                <span>Intelligent Talent Matching Platform</span>
+                <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
             <ul class="nav-menu">
                 <li><a href="create-job.html" class="btn-accent">+ Create Job</a></li>
@@ -104,7 +103,6 @@
         updateSearchResultsCountEmp();
     </script>
 
-    <!-- Candidate Filter Modal -->
     <div id="candidateFilterModal" class="modal" aria-hidden="true">
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="candidateFilterTitle">
             <div class="modal-header">
@@ -153,7 +151,7 @@
             const skills = skillsRaw ? skillsRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) : [];
             window.candidateFilters = { location, skills };
             closeCandidateFilter();
-            if (typeof renderCandidatesGrid === 'function') renderCandidatesGrid();
+            renderCandidatesGrid();
         });
 
         clearCandidateFiltersBtn?.addEventListener('click', () => {
@@ -161,7 +159,7 @@
             document.getElementById('candidateFilterLocation').value = '';
             document.getElementById('candidateFilterSkills').value = '';
             closeCandidateFilter();
-            if (typeof renderCandidatesGrid === 'function') renderCandidatesGrid();
+            renderCandidatesGrid();
         });
     </script>
 </body>

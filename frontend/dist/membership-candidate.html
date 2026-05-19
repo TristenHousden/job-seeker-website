@@ -10,8 +10,7 @@
     <nav class="navbar navbar-light">
         <div class="navbar-container">
             <div class="navbar-logo">
-                <span class="logo-icon">🧠</span>
-                <span>Intelligent Talent Matching Platform</span>
+                <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
             <ul class="nav-menu">
                 <li><a href="candidate-dashboard.html" class="btn-primary">Dashboard</a></li>
@@ -40,7 +39,6 @@
         </section>
     </main>
 
-    <!-- Cancel membership confirmation modal -->
     <div id="cancelMembershipModal" class="modal" aria-hidden="true">
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cancelMembershipTitle">
             <div class="modal-header">
@@ -55,7 +53,6 @@
         </div>
     </div>
 
-    <!-- Payment modal for becoming a member (simulated) -->
     <div id="paymentModal" class="modal" aria-hidden="true">
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="paymentTitle">
             <div class="modal-header">
@@ -97,28 +94,24 @@
             el.textContent = status === 'member' ? 'Member' : 'Free';
             document.getElementById('membershipNote').textContent = status === 'member' ? 'You have unlimited recommendations.' : 'Free users see up to 10 recommendations.';
 
-            // show/hide membership actions according to status
             const cancelBtn = document.getElementById('cancelMembershipBtn');
             const becomeBtn = document.getElementById('becomeMemberBtn');
             const expiryEl = document.getElementById('membershipExpiry');
             if (status === 'member') {
-                cancelBtn && (cancelBtn.style.display = 'block');
-                becomeBtn && (becomeBtn.style.display = 'none');
+                cancelBtn.style.display = 'block';
+                becomeBtn.style.display = 'none';
                 const expiry = localStorage.getItem('membershipExpiry');
-                if (expiry && expiryEl) {
+                if (expiry) {
                     const d = new Date(expiry);
                     expiryEl.innerHTML = `<span class="expiry-label">Next billing date</span><span class="expiry-date">${d.toLocaleDateString()}</span>`;
                 }
             } else {
-                cancelBtn && (cancelBtn.style.display = 'none');
-                becomeBtn && (becomeBtn.style.display = 'inline-block');
-                if (expiryEl) expiryEl.textContent = '';
+                cancelBtn.style.display = 'none';
+                becomeBtn.style.display = 'inline-block';
+                expiryEl.textContent = '';
             }
         }
 
-        // 'Become' button opens the payment modal; membership is set only after successful payment.
-
-        // Cancel membership modal wiring
         const cancelMembershipBtn = document.getElementById('cancelMembershipBtn');
         const cancelMembershipModal = document.getElementById('cancelMembershipModal');
         const confirmCancelMembership = document.getElementById('confirmCancelMembership');
@@ -144,17 +137,15 @@
             setMembershipStatus('free');
             refreshMembershipUI();
             closeCancelMembershipModalFn();
-            showToast && showToast('Membership cancelled (simulated).');
+            showToast('Membership cancelled.');
         });
 
-        // Payment modal wiring (Become a Member -> open payment flow)
         const paymentModal = document.getElementById('paymentModal');
         const closePaymentModal = document.getElementById('closePaymentModal');
         const payNowBtn = document.getElementById('payNowBtn');
         const cancelPaymentBtn = document.getElementById('cancelPaymentBtn');
 
         function openPaymentModal() {
-            // Prefill payment fields from profile when available (or sensible defaults)
             const defaultName = (window._candidateProfile && (window._candidateProfile.name || window._candidateProfile.fullName)) || localStorage.getItem('userName') || localStorage.getItem('userEmail') || 'Test User';
             document.getElementById('cardName').value = defaultName;
             document.getElementById('cardNumber').value = '4242 4242 4242 4242';
@@ -175,7 +166,6 @@
         cancelPaymentBtn.addEventListener('click', closePaymentModalFn);
         paymentModal.addEventListener('click', (e) => { if (e.target === paymentModal) closePaymentModalFn(); });
 
-        // No validation required: assume card details work. Simulate immediate subscription.
         payNowBtn.addEventListener('click', () => {
             payNowBtn.disabled = true;
             payNowBtn.textContent = 'Processing...';
@@ -185,7 +175,7 @@
                 closePaymentModalFn();
                 payNowBtn.disabled = false;
                 payNowBtn.textContent = 'Pay & Subscribe';
-                showToast && showToast('Membership activated (simulated).');
+                showToast('Membership activated.');
             }, 800);
         });
 

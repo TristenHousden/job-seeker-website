@@ -1,11 +1,9 @@
 const API_BASE_URL = 'http://localhost:8000/api';
 
-// Get stored auth token
 function getAuthToken() {
     return localStorage.getItem('authToken');
 }
 
-// API Helper Function
 async function apiCall(endpoint, options = {}) {
     const url = `${API_BASE_URL}${endpoint}`;
     const headers = {
@@ -18,29 +16,23 @@ async function apiCall(endpoint, options = {}) {
         headers['Authorization'] = `Bearer ${token}`;
     }
 
-    try {
-        const response = await fetch(url, {
-            ...options,
-            headers
-        });
+    const response = await fetch(url, {
+        ...options,
+        headers
+    });
 
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `HTTP Error: ${response.status}`);
-        }
-
-        if (response.status === 204) {
-            return null;
-        }
-
-        return await response.json();
-    } catch (error) {
-        console.error('API Error:', error);
-        throw error;
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP Error: ${response.status}`);
     }
+
+    if (response.status === 204) {
+        return null;
+    }
+
+    return await response.json();
 }
 
-// Auth API Calls
 const authAPI = {
     signup: async (email, password, role) => {
         return apiCall('/auth/signup', {
@@ -61,7 +53,6 @@ const authAPI = {
     }
 };
 
-// Jobs API Calls
 const jobsAPI = {
     search: async (params = {}) => {
         const queryString = new URLSearchParams(params).toString();
@@ -90,7 +81,6 @@ const jobsAPI = {
     }
 };
 
-// Applications API Calls
 const applicationsAPI = {
     apply: async (jobId) => {
         return apiCall(`/jobs/${jobId}/applications`, { method: 'POST' });
@@ -109,7 +99,6 @@ const applicationsAPI = {
     }
 };
 
-// Profile API Calls
 const profileAPI = {
     getCandidate: async () => {
         return apiCall('/profile/candidate');
@@ -143,16 +132,13 @@ const profileAPI = {
     }
 };
 
-// Membership helpers (stored locally for frontend-only gating)
 function getMembershipStatus() {
-    // returns 'member' or 'free'
     return localStorage.getItem('membership') || 'free';
 }
 
 function setMembershipStatus(status) {
     localStorage.setItem('membership', status);
     if (status === 'member') {
-        // set expiry one month from now
         const now = new Date();
         const expiry = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
         localStorage.setItem('membershipExpiry', expiry.toISOString());
@@ -161,22 +147,11 @@ function setMembershipStatus(status) {
     }
 }
 
-
-// STATE MANAGEMENT
-
 let currentUser = null;
-let userType = null; // 'candidate' or 'employer'
+let userType = null;
 let currentJobId = null;
 let currentConversation = null;
-
-// runtime state
 let savedJobs = [];
-let applications = [];
-let conversations = [];
-
-
-// INITIALIZATION
-
 
 document.addEventListener('DOMContentLoaded', function() {
     initializeApp();
@@ -194,7 +169,6 @@ function initializeApp() {
 }
 
 function setupEventListeners() {
-    // Mobile menu
     document.querySelector('.hamburger')?.addEventListener('click', toggleMobileMenu);
 
     const registerTypeTrigger = document.getElementById('openRegisterTypeModal');
@@ -234,8 +208,7 @@ function setupEventListeners() {
             document.body.style.overflow = '';
         }
     });
-    
-    // Close dropdowns when clicking outside
+
     document.addEventListener('click', function(e) {
         if (!e.target.closest('.notification-btn') && !e.target.closest('#notificationDropdown')) {
             document.getElementById('notificationDropdown')?.classList.remove('active');
@@ -243,8 +216,7 @@ function setupEventListeners() {
         if (!e.target.closest('.profile-btn') && !e.target.closest('#profileMenu')) {
             document.getElementById('profileMenu')?.classList.remove('active');
         }
-        
-        // Close signin modal when clicking outside
+
         const signinModal = document.getElementById('signinModal');
         if (e.target === signinModal) {
             closeSignInModal();
@@ -257,23 +229,16 @@ function setupEventListeners() {
     });
 }
 
-
-// NAVIGATION
-
-
 function navigateTo(page) {
-    // Hide all pages
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    
-    // Show target page
+
     const pageElement = document.getElementById(page + 'Page');
     if (pageElement) {
         pageElement.classList.add('active');
         window.scrollTo(0, 0);
     }
 
-    // Initialize page content
-    switch(page) {
+    switch (page) {
         case 'candidate-dashboard':
             initializeCandidateDashboard();
             break;
@@ -291,13 +256,12 @@ function switchCandidateSection(section) {
         s.classList.remove('active');
     });
     document.getElementById(section + 'Section').classList.add('active');
-    
+
     document.querySelectorAll('.candidate-sidebar .nav-item').forEach(item => {
         item.classList.remove('active');
     });
     event.target.closest('.nav-item').classList.add('active');
 
-    // Initialize section
     if (section === 'jobs') {
         renderJobsGrid();
     } else if (section === 'applications') {
@@ -314,23 +278,18 @@ function switchEmployerSection(section) {
         s.classList.remove('active');
     });
     document.getElementById(section.replace('-', '') + 'Section').classList.add('active');
-    
+
     document.querySelectorAll('.employer-sidebar .nav-item').forEach(item => {
         item.classList.remove('active');
     });
     event.target.closest('.nav-item').classList.add('active');
 
-    // Initialize section
     if (section === 'candidates') {
         renderCandidatesGrid();
     } else if (section === 'messages') {
         renderConversations('employer');
     }
 }
-
-
-// ACTION HANDLERS
-
 
 function handleHeroFindWork() {
     if (currentUser && userType === 'candidate') {
@@ -348,16 +307,10 @@ function handleHeroPostJob() {
     }
 }
 
-
-// AUTHENTICATION
-
-
 function checkAndNavigate(userRole, destination) {
     if (currentUser && userType === userRole) {
-        // User is already signed in with the expected role, go straight to the destination
         window.location.href = destination;
     } else {
-        // User is not signed in, store destination and open sign-in modal
         localStorage.setItem('redirectAfterSignIn', destination);
         openSignInModal();
     }
@@ -371,7 +324,6 @@ function openSignInModal() {
 function closeSignInModal() {
     document.getElementById('signinModal').classList.remove('active');
     document.body.style.overflow = 'auto';
-    // Clear form
     document.getElementById('signin-email').value = '';
     document.getElementById('signin-password').value = '';
 }
@@ -380,13 +332,12 @@ function handleSignIn(e) {
     e.preventDefault();
     const email = document.getElementById('signin-email').value;
     const password = document.getElementById('signin-password').value;
-    
+
     authAPI.login(email, password)
         .then(response => {
             localStorage.setItem('authToken', response.accessToken);
             localStorage.setItem('refreshToken', response.refreshToken);
-            
-            // Try to get profile to determine user type
+
             return profileAPI.getCandidate()
                 .then(() => {
                     currentUser = { email, name: email };
@@ -402,15 +353,14 @@ function handleSignIn(e) {
         })
         .then(() => {
             const redirectDest = localStorage.getItem('redirectAfterSignIn');
-            
+
             saveToLocalStorage();
             closeSignInModal();
             showSuccessModal('Welcome back!', 'You have been signed in successfully.');
-            
-            // Redirect to stored destination or default dashboard
+
             const destination = redirectDest || 'candidate-dashboard';
             localStorage.removeItem('redirectAfterSignIn');
-            
+
             setTimeout(() => {
                 if (destination && destination.endsWith('.html')) {
                     window.location.href = destination;
@@ -443,9 +393,9 @@ function handleRegisterCandidate(e) {
         showErrorModal('Registration Failed', 'Passwords do not match. Please type the same password twice.');
         return;
     }
-    
+
     authAPI.signup(email, password, 'candidate')
-        .then(response => {
+        .then(() => {
             return authAPI.login(email, password)
                 .then(loginResponse => {
                     localStorage.setItem('authToken', loginResponse.accessToken);
@@ -453,8 +403,7 @@ function handleRegisterCandidate(e) {
                     currentUser = { name: fullName, email: email };
                     userType = 'candidate';
                     saveToLocalStorage();
-                    
-                    // Create candidate profile with collected data
+
                     return profileAPI.createCandidate({
                         fullName,
                         phone,
@@ -490,9 +439,9 @@ function handleRegisterEmployer(e) {
         showErrorModal('Registration Failed', 'Passwords do not match. Please type the same password twice.');
         return;
     }
-    
+
     authAPI.signup(email, password, 'employer')
-        .then(response => {
+        .then(() => {
             return authAPI.login(email, password)
                 .then(loginResponse => {
                     localStorage.setItem('authToken', loginResponse.accessToken);
@@ -500,8 +449,7 @@ function handleRegisterEmployer(e) {
                     currentUser = { name: companyName, email: email };
                     userType = 'employer';
                     saveToLocalStorage();
-                    
-                    // Create employer profile with collected data
+
                     return profileAPI.createEmployer({
                         companyName,
                         description,
@@ -530,10 +478,6 @@ function handleGoogleSignIn() {
     setTimeout(() => navigateTo('candidate-dashboard'), 1500);
 }
 
-
-// CANDIDATE DASHBOARD
-
-
 function initializeCandidateDashboard() {
     renderJobsGrid();
     renderApplications();
@@ -545,7 +489,6 @@ function renderJobsGrid() {
     const grid = document.getElementById('jobsGrid');
     if (!grid) return;
     grid.innerHTML = '<p>Loading jobs...</p>';
-    // If filters are set, use jobsAPI.search, otherwise use recommendations
     const filters = window.jobFilters || null;
     const fetcher = filters ? jobsAPI.search(filters) : jobsAPI.getRecommendations();
 
@@ -556,9 +499,8 @@ function renderJobsGrid() {
                 return;
             }
 
-            // Enforce membership limits: free users see top 10 only
             const membership = getMembershipStatus();
-            const visibleJobs = (membership === 'member') ? jobs : jobs.slice(0, 10);
+            const visibleJobs = membership === 'member' ? jobs : jobs.slice(0, 10);
 
             grid.innerHTML = visibleJobs.map(job => `
                 <div class="job-card">
@@ -569,7 +511,7 @@ function renderJobsGrid() {
                     <p class="job-company">${job.companyName || job.companyId || 'Company'} • ${job.locationName || job.workMode || ''}</p>
                     <p class="job-salary">${job.salary || ''}</p>
                     <div class="job-tags">
-                        ${(job.requiredSkills || []).slice(0,3).map(s=> `<span class="tag">${s}</span>`).join('')}
+                        ${(job.requiredSkills || []).slice(0, 3).map(s => `<span class="tag">${s}</span>`).join('')}
                     </div>
                     <button class="btn-primary-small" onclick="viewJobDetail('${job.id}')">View Job</button>
                 </div>
@@ -612,14 +554,12 @@ function renderApplications() {
 function renderSavedJobs() {
     const grid = document.getElementById('savedJobsGrid');
     if (!grid) return;
-    if (!savedJobs || savedJobs.length === 0) {
+    if (savedJobs.length === 0) {
         grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; padding: 2rem; color: var(--gray-500);">No saved jobs yet.</p>';
         return;
     }
 
-    // fetch details for saved job ids
-    const fetches = savedJobs.map(id => jobsAPI.getById(id).catch(() => null));
-    Promise.all(fetches)
+    Promise.all(savedJobs.map(id => jobsAPI.getById(id).catch(() => null)))
         .then(results => {
             const jobs = results.filter(Boolean);
             if (jobs.length === 0) {
@@ -634,7 +574,7 @@ function renderSavedJobs() {
                         <button class="save-btn" onclick="toggleSaveJob('${job.id}')" title="Remove from saved">💾</button>
                     </div>
                     <p class="job-company">${job.companyName || job.companyId || ''} • ${job.locationName || ''}</p>
-                    <div class="job-tags">${(job.requiredSkills||[]).slice(0,3).map(s=>`<span class="tag">${s}</span>`).join('')}</div>
+                    <div class="job-tags">${(job.requiredSkills || []).slice(0, 3).map(s => `<span class="tag">${s}</span>`).join('')}</div>
                     <button class="btn-primary-small" onclick="viewJobDetail('${job.id}')">View Job</button>
                 </div>
             `).join('');
@@ -666,10 +606,6 @@ function viewJobDetail(jobId) {
     navigateTo('job-detail');
 }
 
-
-// JOB DETAIL PAGE
-
-
 function initializeJobDetail() {
     if (!currentJobId) return;
     const header = document.getElementById('jobDetailHeader');
@@ -682,15 +618,17 @@ function initializeJobDetail() {
                 return;
             }
 
-            header.innerHTML = `\n                <h1>${job.title || 'Untitled'}</h1>\n                <p>${job.companyName || job.companyId || ''} • ${job.locationName || ''}</p>\n            `;
+            header.innerHTML = `<h1>${job.title || 'Untitled'}</h1><p>${job.companyName || job.companyId || ''} • ${job.locationName || ''}</p>`;
 
             document.getElementById('jobDescription').textContent = job.description || '';
             const req = document.getElementById('jobRequirements');
             if (job.requirements) {
-                req.innerHTML = `<ul>${(job.requirements || '').split('.').filter(r=>r.trim()).map(r=>`<li>${r.trim()}.</li>`).join('')}</ul>`;
-            } else req.innerHTML = '';
+                req.innerHTML = `<ul>${job.requirements.split('.').filter(r => r.trim()).map(r => `<li>${r.trim()}.</li>`).join('')}</ul>`;
+            } else {
+                req.innerHTML = '';
+            }
 
-            document.getElementById('jobType').textContent = capitalizeFirstLetter(job.workMode || job.workMode || '');
+            document.getElementById('jobType').textContent = capitalizeFirstLetter(job.workMode || '');
             document.getElementById('jobLocation').textContent = job.locationName || '';
             document.getElementById('jobSalary').textContent = job.salary || '';
             document.getElementById('jobPosted').textContent = job.createdAt ? new Date(job.createdAt).toLocaleDateString() : '';
@@ -698,8 +636,7 @@ function initializeJobDetail() {
             document.getElementById('companyName').textContent = job.companyName || job.companyId || '';
             document.getElementById('companyLogo').textContent = (job.companyName || '').charAt(0) || '';
 
-            const skillsList = document.getElementById('jobSkills');
-            skillsList.innerHTML = (job.requiredSkills || []).map(skill => `<span class="tag">${skill}</span>`).join('');
+            document.getElementById('jobSkills').innerHTML = (job.requiredSkills || []).map(skill => `<span class="tag">${skill}</span>`).join('');
         })
         .catch(err => {
             console.error('Failed to load job detail:', err);
@@ -727,10 +664,6 @@ function saveJob(btn) {
     }
 }
 
-
-// EMPLOYER DASHBOARD
-
-
 function initializeEmployerDashboard() {
     renderCandidatesGrid();
     renderConversations('employer');
@@ -738,11 +671,10 @@ function initializeEmployerDashboard() {
 
 function renderCandidatesGrid() {
     const grid = document.getElementById('candidatesGrid') || document.getElementById('employerCandidateList');
-    // If we have a DOM list of candidate cards, filter them client-side using candidateFilters
     const cards = Array.from(document.querySelectorAll('.employer-candidate-card'));
     const filters = window.candidateFilters || null;
 
-    if (cards && cards.length > 0) {
+    if (cards.length > 0) {
         cards.forEach(card => {
             let visible = true;
             if (filters) {
@@ -755,17 +687,15 @@ function renderCandidatesGrid() {
             card.style.display = visible ? '' : 'none';
         });
 
-        // Update a count if present
         const countElem = document.getElementById('searchResultsCountEmp');
         if (countElem) {
-            const visible = cards.filter(c => c.style.display !== 'none').length;
-            countElem.textContent = `${visible} candidate${visible === 1 ? '' : 's'} shown`;
+            const visibleCount = cards.filter(c => c.style.display !== 'none').length;
+            countElem.textContent = `${visibleCount} candidate${visibleCount === 1 ? '' : 's'} shown`;
         }
 
         return;
     }
 
-    // Fallback message when no candidate cards exist on the page
     if (!grid) return;
     grid.innerHTML = '<p style="text-align:center; color:var(--gray-600)">Candidate list will load from the API when available.</p>';
 }
@@ -791,36 +721,32 @@ function handlePostJob(e) {
     }, 1500);
 }
 
-
-// MESSAGING
-
 function renderConversations(userType) {
-    const container = userType === 'candidate' ? 
-        document.getElementById('conversationsList') : 
+    const container = userType === 'candidate' ?
+        document.getElementById('conversationsList') :
         document.getElementById('employerConversationsList');
-    
+
     if (!container) return;
     container.innerHTML = '<p style="text-align:center; color:var(--gray-600)">No conversations to display.</p>';
 }
 
 function selectConversation(userType, convId, convName) {
     currentConversation = convId;
-    
-    const chatTitle = userType === 'candidate' ? 
-        document.getElementById('chatTitle') : 
+
+    const chatTitle = userType === 'candidate' ?
+        document.getElementById('chatTitle') :
         document.getElementById('employerChatTitle');
-    const chatMessages = userType === 'candidate' ? 
-        document.getElementById('chatMessages') : 
+    const chatMessages = userType === 'candidate' ?
+        document.getElementById('chatMessages') :
         document.getElementById('employerChatMessages');
-    const chatInput = userType === 'candidate' ? 
-        document.getElementById('chatInputArea') : 
+    const chatInput = userType === 'candidate' ?
+        document.getElementById('chatInputArea') :
         document.getElementById('employerChatInputArea');
-    
+
     chatTitle.textContent = convName;
     chatInput.style.display = 'flex';
     chatMessages.innerHTML = '<p style="text-align:center; color:var(--gray-600)">Messages will load from the API.</p>';
-    
-    // Update active conversation
+
     document.querySelectorAll('.conversation-item').forEach(item => {
         item.classList.remove('active');
     });
@@ -829,15 +755,14 @@ function selectConversation(userType, convId, convName) {
 function sendMessage() {
     const input = document.getElementById('messageInput');
     const text = input.value.trim();
-    
     if (!text) return;
-    
+
     const chatMessages = document.getElementById('chatMessages');
     const message = document.createElement('div');
     message.className = 'message sent';
     message.innerHTML = `<div class="message-content">${text}</div>`;
     chatMessages.appendChild(message);
-    
+
     input.value = '';
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
@@ -845,15 +770,14 @@ function sendMessage() {
 function sendEmployerMessage() {
     const input = document.getElementById('employerMessageInput');
     const text = input.value.trim();
-    
     if (!text) return;
-    
+
     const chatMessages = document.getElementById('employerChatMessages');
     const message = document.createElement('div');
     message.className = 'message sent';
     message.innerHTML = `<div class="message-content">${text}</div>`;
     chatMessages.appendChild(message);
-    
+
     input.value = '';
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
@@ -863,9 +787,6 @@ function startConversation(name) {
     switchEmployerSection('messages');
     setTimeout(() => selectConversation('employer', currentConversation, name), 100);
 }
-
-
-// MODALS
 
 function openModal(modalId) {
     const modal = document.getElementById(modalId);
@@ -894,9 +815,6 @@ function showErrorModal(title, message) {
     alert(`${title}: ${message}`);
 }
 
-
-// NOTIFICATIONS & DROPDOWNS
-
 function toggleNotifications() {
     document.getElementById('notificationDropdown').classList.toggle('active');
 }
@@ -909,19 +827,16 @@ function toggleMobileMenu() {
     document.querySelector('.nav-menu').classList.toggle('active');
 }
 
-
-// UTILITIES
-
 function capitalizeFirstLetter(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
 function capitalizeStatus(status) {
     const statusMap = {
-        'pending': 'Pending',
-        'reviewing': 'Under Review',
-        'accepted': 'Interview',
-        'rejected': 'Rejected'
+        pending: 'Pending',
+        reviewing: 'Under Review',
+        accepted: 'Interview',
+        rejected: 'Rejected'
     };
     return statusMap[status] || capitalizeFirstLetter(status);
 }
@@ -942,7 +857,7 @@ function showToast(message) {
     `;
     toast.textContent = message;
     document.body.appendChild(toast);
-    
+
     setTimeout(() => {
         toast.style.animation = 'slideDown 0.3s ease-out';
         setTimeout(() => toast.remove(), 300);
@@ -956,10 +871,6 @@ function scrollToSection(sectionId) {
     }
 }
 
-
-// LOCAL STORAGE
-
-
 function saveToLocalStorage() {
     localStorage.setItem('currentUser', JSON.stringify(currentUser));
     localStorage.setItem('userType', userType);
@@ -970,18 +881,11 @@ function loadFromLocalStorage() {
     const user = localStorage.getItem('currentUser');
     const type = localStorage.getItem('userType');
     const saved = localStorage.getItem('savedJobs');
-    const token = localStorage.getItem('authToken');
-    
+
     if (user) currentUser = JSON.parse(user);
     if (type) userType = type;
     if (saved) savedJobs = JSON.parse(saved);
-    if (token && currentUser) {
-        // Auto-login if we have a token and user info
-    }
 }
-
-
-// ANIMATIONS
 
 const style = document.createElement('style');
 style.textContent = `
@@ -995,7 +899,7 @@ style.textContent = `
             opacity: 1;
         }
     }
-    
+
     @keyframes slideDown {
         from {
             transform: translateY(0);
@@ -1008,84 +912,3 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
-
-
-// FEATURE TOGGLES & POLISH
-
-// Auto-hide notification dropdown after 5 seconds
-function autoCloseNotifications() {
-    const dropdown = document.getElementById('notificationDropdown');
-    if (dropdown && dropdown.classList.contains('active')) {
-        setTimeout(() => {
-            dropdown.classList.remove('active');
-        }, 5000);
-    }
-}
-
-// Smooth page transitions
-document.addEventListener('click', function(e) {
-    const link = e.target.closest('a[onclick*="navigateTo"]');
-    if (link) {
-        e.preventDefault();
-    }
-});
-
-// Initialize tooltips and hover effects
-document.addEventListener('mouseover', function(e) {
-    if (e.target.closest('.nav-item')) {
-        e.target.closest('.nav-item').style.transition = 'all 0.3s ease-out';
-    }
-});
-
-// Lazy load images and optimize performance
-if ('IntersectionObserver' in window) {
-}
-
-// Add support for keyboard shortcuts
-document.addEventListener('keydown', function(e) {
-    // Escape to close modals
-    if (e.key === 'Escape') {
-        document.querySelectorAll('.modal.active').forEach(modal => {
-            modal.classList.remove('active');
-        });
-    }
-});
-
-// Real-time search functionality
-document.getElementById('searchJobs')?.addEventListener('input', function(e) {
-    const searchTerm = e.target.value.toLowerCase();
-    document.querySelectorAll('.job-card').forEach(card => {
-        const text = card.textContent.toLowerCase();
-        card.style.display = text.includes(searchTerm) ? '' : 'none';
-    });
-});
-
-document.getElementById('searchCandidates')?.addEventListener('input', function(e) {
-    const searchTerm = e.target.value.toLowerCase();
-    document.querySelectorAll('.candidate-card').forEach(card => {
-        const text = card.textContent.toLowerCase();
-        card.style.display = text.includes(searchTerm) ? '' : 'none';
-    });
-});
-
-// Dark mode toggle (optional enhancement)
-function toggleDarkMode() {
-    document.body.classList.toggle('dark-mode');
-    localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
-}
-
-// Load dark mode preference
-if (localStorage.getItem('darkMode') === 'true') {
-    document.body.classList.add('dark-mode');
-}
-
-// Performance monitoring
-const performanceObserver = {
-    start: () => console.log('App initialized'),
-    trackPageLoad: () => {
-        const pageLoadTime = window.performance.timing.loadEventEnd - window.performance.timing.navigationStart;
-        console.log(`Page load time: ${pageLoadTime}ms`);
-    }
-};
-
-window.addEventListener('load', performanceObserver.trackPageLoad);

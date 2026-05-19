@@ -10,8 +10,7 @@
     <nav class="navbar navbar-light">
         <div class="navbar-container">
             <div class="navbar-logo">
-                <span class="logo-icon">🧠</span>
-                <span>Intelligent Talent Matching Platform</span>
+                <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
             <ul class="nav-menu">
                 <li><a href="candidate-profile.html" class="btn-primary membership-btn">⚙ Update Profile</a></li>
@@ -88,7 +87,6 @@
         </div>
     </div>
 
-    <!-- Job Filter Modal -->
     <div id="jobFilterModal" class="modal" aria-hidden="true">
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="jobFilterTitle">
             <div class="modal-header">
@@ -253,7 +251,6 @@
 
     <script src="script.js"></script>
     <script>
-        // Job filter modal wiring
         const jobFilterModal = document.getElementById('jobFilterModal');
         const openJobFilterBtn = document.getElementById('openJobFilterBtn');
         const closeJobFilterModal = document.getElementById('closeJobFilterModal');
@@ -280,8 +277,7 @@
             if (location) window.jobFilters.locationName = location;
             if (workMode) window.jobFilters.workMode = workMode;
             closeJobFilter();
-            // renderJobsGrid is defined in script.js
-            if (typeof renderJobsGrid === 'function') renderJobsGrid();
+            renderJobsGrid();
         });
 
         clearJobFiltersBtn?.addEventListener('click', () => {
@@ -289,7 +285,7 @@
             document.getElementById('filterLocation').value = '';
             document.getElementById('filterWorkMode').value = '';
             closeJobFilter();
-            if (typeof renderJobsGrid === 'function') renderJobsGrid();
+            renderJobsGrid();
         });
     </script>
 </body>

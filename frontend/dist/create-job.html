@@ -10,8 +10,7 @@
     <nav class="navbar navbar-light">
         <div class="navbar-container">
             <div class="navbar-logo">
-                <span class="logo-icon">🧠</span>
-                <span>Intelligent Talent Matching Platform</span>
+                <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
             <ul class="nav-menu">
                 <li><a href="employer-dashboard.html" class="btn-accent">Dashboard</a></li>
@@ -116,39 +115,13 @@
         </div>
     </div>
 
+    <script src="script.js"></script>
     <script>
-        const API_BASE_URL = 'http://localhost:8000/api';
         const cancelConfirmModal = document.getElementById('cancelConfirmModal');
         const cancelCreateJobBtn = document.getElementById('cancelCreateJob');
         const confirmCancelLeaveBtn = document.getElementById('confirmCancelLeave');
         const keepEditingBtn = document.getElementById('keepEditingBtn');
         const cancelModalCloseBtn = document.getElementById('cancelModalCloseBtn');
-
-        async function apiCall(endpoint, options = {}) {
-            const token = localStorage.getItem('authToken');
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                    ...(options.headers || {})
-                },
-                ...options
-            });
-
-            let data = null;
-            try {
-                data = await response.json();
-            } catch (e) {
-                data = null;
-            }
-
-            if (!response.ok) {
-                const message = (data && (data.message || data.error)) || `HTTP ${response.status}`;
-                throw new Error(message);
-            }
-
-            return data;
-        }
 
         function collectJobPayload() {
             const title = document.getElementById('job-title').value.trim();
@@ -202,10 +175,7 @@
 
             try {
                 const payload = collectJobPayload();
-                await apiCall('/jobs', {
-                    method: 'POST',
-                    body: JSON.stringify(payload)
-                });
+                await jobsAPI.create(payload);
 
                 alert('Job created successfully.');
                 window.location.href = 'employer-dashboard.html';
