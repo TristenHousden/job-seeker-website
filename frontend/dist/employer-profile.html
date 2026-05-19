@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employer Profile - Intelligent Talent Matching Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="employer-theme">
+    <nav class="navbar navbar-light">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
+            </div>
+            <ul class="nav-menu">
+                <li><a href="employer-dashboard.html" class="btn-accent">Dashboard</a></li>
+                <li><a href="membership-employer.html" class="btn-accent membership-btn">+ Membership</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="dashboard-stack">
+        <section class="content-section">
+            <div class="section-header">
+                <h1>Company Profile</h1>
+                <p>Update your company details. Click the edit icon to change a field.</p>
+            </div>
+
+            <div class="dashboard-section-card profile-card-grid" id="companyProfileCard">
+                <div class="profile-field-card">
+                    <label>Company Name</label>
+                    <span id="pf-companyName" class="field-value">—</span>
+                    <button class="field-edit" data-field="companyName" aria-label="Edit company name">✎</button>
+                </div>
+
+                <div class="profile-field-card">
+                    <label>Description</label>
+                    <span id="pf-description" class="field-value">—</span>
+                    <button class="field-edit" data-field="description" aria-label="Edit description">✎</button>
+                </div>
+
+                <div class="profile-field-card">
+                    <label>Website</label>
+                    <span id="pf-website" class="field-value">—</span>
+                    <button class="field-edit" data-field="website" aria-label="Edit website">✎</button>
+                </div>
+
+                <div class="profile-field-card">
+                    <label>Contact Email</label>
+                    <span id="pf-email" class="field-value">—</span>
+                    <button class="field-edit" data-field="email" aria-label="Edit contact email">✎</button>
+                </div>
+            </div>
+
+            <div class="dashboard-section-card membership-status-card">
+                <h3>Membership Status</h3>
+                <div class="membership-status-display">
+                    <span class="status-label">Current Status:</span>
+                    <span id="membershipStatusDisplay" class="status-value">—</span>
+                </div>
+                <a href="membership-employer.html" class="btn-accent membership-subscribe-btn">+ Subscribe</a>
+            </div>
+        </section>
+    </main>
+
+    <div id="editFieldModal" class="modal" aria-hidden="true">
+        <div class="modal-content" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <h2 id="editFieldTitle">Edit</h2>
+                <button type="button" class="modal-close" id="closeEditFieldModal">&times;</button>
+            </div>
+            <div class="form-group">
+                <input id="editFieldInput" type="text">
+            </div>
+            <div class="form-row">
+                <button id="saveFieldBtn" class="btn-accent">Save</button>
+                <button id="cancelFieldBtn" class="btn-danger">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        async function loadEmployerProfile() {
+            const profile = await profileAPI.getEmployer().catch(() => null)
+                || JSON.parse(localStorage.getItem('employerProfile') || '{}');
+            document.getElementById('pf-companyName').textContent = profile.companyName || '—';
+            document.getElementById('pf-description').textContent = profile.description || '—';
+            document.getElementById('pf-website').textContent = profile.website || '—';
+            document.getElementById('pf-email').textContent = profile.email || localStorage.getItem('userEmail') || '—';
+
+            const status = getMembershipStatus();
+            const membershipStatusEl = document.getElementById('membershipStatusDisplay');
+            if (membershipStatusEl) {
+                membershipStatusEl.textContent = status === 'member' ? 'Member ✓' : 'Free';
+                membershipStatusEl.className = `status-value ${status === 'member' ? 'status-member' : 'status-free'}`;
+            }
+
+            window._employerProfile = profile;
+        }
+
+        function openEditField(field) {
+            const modal = document.getElementById('editFieldModal');
+            const input = document.getElementById('editFieldInput');
+            const title = document.getElementById('editFieldTitle');
+            title.textContent = `Edit ${field}`;
+            input.value = (window._employerProfile && window._employerProfile[field]) || '';
+            modal.classList.add('active'); modal.setAttribute('aria-hidden','false');
+            modal.dataset.field = field;
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editFieldModal');
+            modal.classList.remove('active'); modal.setAttribute('aria-hidden','true');
+        }
+
+        document.querySelectorAll('.field-edit').forEach(btn => {
+            btn.addEventListener('click', () => openEditField(btn.dataset.field));
+        });
+
+        document.getElementById('closeEditFieldModal').addEventListener('click', closeEditModal);
+        document.getElementById('cancelFieldBtn').addEventListener('click', closeEditModal);
+
+        document.getElementById('saveFieldBtn').addEventListener('click', async () => {
+            const modal = document.getElementById('editFieldModal');
+            const field = modal.dataset.field;
+            const value = document.getElementById('editFieldInput').value.trim();
+
+            window._employerProfile = window._employerProfile || {};
+            window._employerProfile[field] = value;
+
+            await profileAPI.updateEmployer(window._employerProfile).catch(() => null);
+            localStorage.setItem('employerProfile', JSON.stringify(window._employerProfile));
+            loadEmployerProfile();
+            closeEditModal();
+        });
+
+        loadEmployerProfile();
+    </script>
+</body>
+</html>

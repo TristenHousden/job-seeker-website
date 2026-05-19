@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Membership - Employer - Intelligent Talent Matching Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="employer-theme">
+    <nav class="navbar navbar-light">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
+            </div>
+            <ul class="nav-menu">
+                <li><a href="employer-dashboard.html" class="btn-accent">Dashboard</a></li>
+                <li><a href="employer-profile.html" class="btn-accent membership-btn">Profile</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="dashboard-stack">
+        <section class="content-section">
+            <div class="section-header">
+                <h1>Membership Plans</h1>
+                <p>Upgrade to a membership to unlock unlimited recommendations and premium features.</p>
+                <div class="membership-price">Price:<span class="price-amount">10 AUD / month</span></div>
+            </div>
+
+            <div class="dashboard-section-card">
+                <h3>Current status: <span id="membershipStatus">Free</span></h3>
+                <p id="membershipNote">Free users can see up to 10 recommendations. Members see unlimited recommendations.</p>
+                <div id="membershipExpiry" class="membership-expiry"></div>
+                <div class="form-row">
+                    <button id="becomeMemberBtn" class="btn-accent btn-full">Become a Member</button>
+                    <button id="cancelMembershipBtn" class="btn-danger btn-full">Cancel Membership</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="cancelMembershipModal" class="modal" aria-hidden="true">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cancelMembershipTitle">
+            <div class="modal-header">
+                <h2 id="cancelMembershipTitle">Cancel Membership</h2>
+                <button type="button" class="modal-close" id="closeCancelMembershipModal">&times;</button>
+            </div>
+            <p>Are you sure you want to cancel your membership? You will revert to the free tier and lose unlimited recommendations.</p>
+            <div class="form-row">
+                <button id="confirmCancelMembership" class="btn-grey">Yes, Cancel</button>
+                <button id="keepMembershipBtn" class="btn-accent">Keep Membership</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="paymentModal" class="modal" aria-hidden="true">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="paymentTitle">
+            <div class="modal-header">
+                <h2 id="paymentTitle">Become a Member</h2>
+                <button type="button" class="modal-close" id="closePaymentModal">&times;</button>
+            </div>
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="cardName">Name on card</label>
+                    <input id="cardName" type="text" placeholder="Full name as on card">
+                </div>
+                <div class="form-group">
+                    <label for="cardNumber">Card number</label>
+                    <input id="cardNumber" type="text" placeholder="1111 2222 3333 4444" maxlength="19">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="cardExpiry">Expiry (MM/YY)</label>
+                        <input id="cardExpiry" type="text" placeholder="MM/YY" maxlength="5">
+                    </div>
+                    <div class="form-group">
+                        <label for="cardCvc">CVC</label>
+                        <input id="cardCvc" type="text" placeholder="123" maxlength="4">
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <button id="payNowBtn" class="btn-primary-full">Pay & Subscribe</button>
+                <button id="cancelPaymentBtn" class="btn-secondary-outline">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        function refreshMembershipUI() {
+            const status = getMembershipStatus();
+            const el = document.getElementById('membershipStatus');
+            el.textContent = status === 'member' ? 'Member' : 'Free';
+            document.getElementById('membershipNote').textContent = status === 'member' ? 'You have unlimited recommendations.' : 'Free users see up to 10 recommendations.';
+
+            const cancelBtn = document.getElementById('cancelMembershipBtn');
+            const becomeBtn = document.getElementById('becomeMemberBtn');
+            const expiryEl = document.getElementById('membershipExpiry');
+            if (status === 'member') {
+                cancelBtn.style.display = 'block';
+                becomeBtn.style.display = 'none';
+                const expiry = localStorage.getItem('membershipExpiry');
+                if (expiry) {
+                    const d = new Date(expiry);
+                    expiryEl.innerHTML = `<span class="expiry-label">Next billing date</span><span class="expiry-date">${d.toLocaleDateString()}</span>`;
+                }
+            } else {
+                cancelBtn.style.display = 'none';
+                becomeBtn.style.display = 'inline-block';
+                expiryEl.textContent = '';
+            }
+        }
+
+        const cancelMembershipBtn = document.getElementById('cancelMembershipBtn');
+        const cancelMembershipModal = document.getElementById('cancelMembershipModal');
+        const confirmCancelMembership = document.getElementById('confirmCancelMembership');
+        const keepMembershipBtn = document.getElementById('keepMembershipBtn');
+        const closeCancelMembershipModal = document.getElementById('closeCancelMembershipModal');
+
+        function openCancelMembershipModal() {
+            cancelMembershipModal.classList.add('active');
+            cancelMembershipModal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeCancelMembershipModalFn() {
+            cancelMembershipModal.classList.remove('active');
+            cancelMembershipModal.setAttribute('aria-hidden', 'true');
+        }
+
+        cancelMembershipBtn.addEventListener('click', openCancelMembershipModal);
+        keepMembershipBtn.addEventListener('click', closeCancelMembershipModalFn);
+        closeCancelMembershipModal.addEventListener('click', closeCancelMembershipModalFn);
+        cancelMembershipModal.addEventListener('click', (e) => { if (e.target === cancelMembershipModal) closeCancelMembershipModalFn(); });
+
+        confirmCancelMembership.addEventListener('click', () => {
+            setMembershipStatus('free');
+            refreshMembershipUI();
+            closeCancelMembershipModalFn();
+            showToast('Membership cancelled.');
+        });
+
+        const paymentModal = document.getElementById('paymentModal');
+        const closePaymentModal = document.getElementById('closePaymentModal');
+        const payNowBtn = document.getElementById('payNowBtn');
+        const cancelPaymentBtn = document.getElementById('cancelPaymentBtn');
+
+        function openPaymentModal() {
+            const defaultName = (window._employerProfile && (window._employerProfile.companyName || window._employerProfile.contactName)) || localStorage.getItem('userName') || localStorage.getItem('userEmail') || 'Company Billing';
+            document.getElementById('cardName').value = defaultName;
+            document.getElementById('cardNumber').value = '4242 4242 4242 4242';
+            document.getElementById('cardExpiry').value = '12/30';
+            document.getElementById('cardCvc').value = '123';
+
+            paymentModal.classList.add('active');
+            paymentModal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closePaymentModalFn() {
+            paymentModal.classList.remove('active');
+            paymentModal.setAttribute('aria-hidden', 'true');
+        }
+
+        document.getElementById('becomeMemberBtn')?.addEventListener('click', openPaymentModal);
+        closePaymentModal.addEventListener('click', closePaymentModalFn);
+        cancelPaymentBtn.addEventListener('click', closePaymentModalFn);
+        paymentModal.addEventListener('click', (e) => { if (e.target === paymentModal) closePaymentModalFn(); });
+
+        payNowBtn.addEventListener('click', () => {
+            payNowBtn.disabled = true;
+            payNowBtn.textContent = 'Processing...';
+            setTimeout(() => {
+                setMembershipStatus('member');
+                refreshMembershipUI();
+                closePaymentModalFn();
+                payNowBtn.disabled = false;
+                payNowBtn.textContent = 'Pay & Subscribe';
+                showToast('Membership activated.');
+            }, 800);
+        });
+
+        refreshMembershipUI();
+    </script>
+</body>
+</html>
