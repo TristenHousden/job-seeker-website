@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -13,7 +13,8 @@
                 <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
             <ul class="nav-menu">
-                <li><a href="employer-dashboard.html" class="btn-accent">Dashboard</a></li>
+                <li><a href="#" data-nav="employer-dashboard" data-nav-role="employer" class="btn-accent">Dashboard</a></li>
+                <li><a href="#" data-logout class="btn-text">Sign Out</a></li>
             </ul>
         </div>
     </nav>
@@ -116,104 +117,5 @@
     </div>
 
     <script src="script.js"></script>
-    <script>
-        const cancelConfirmModal = document.getElementById('cancelConfirmModal');
-        const cancelCreateJobBtn = document.getElementById('cancelCreateJob');
-        const confirmCancelLeaveBtn = document.getElementById('confirmCancelLeave');
-        const keepEditingBtn = document.getElementById('keepEditingBtn');
-        const cancelModalCloseBtn = document.getElementById('cancelModalCloseBtn');
-
-        function collectJobPayload() {
-            const title = document.getElementById('job-title').value.trim();
-            const standardTitleIdRaw = document.getElementById('job-standard-title-id').value.trim();
-            const description = document.getElementById('job-description').value.trim();
-            const requiredEducation = document.getElementById('job-education').value;
-            const workMode = document.getElementById('job-work-mode').value;
-            const yearsOfExperienceRaw = document.getElementById('job-experience').value.trim();
-            const requiredSkillsRaw = document.getElementById('job-skills').value;
-            const locationName = document.getElementById('job-location-name').value.trim();
-            const latitudeRaw = document.getElementById('job-latitude').value.trim();
-            const longitudeRaw = document.getElementById('job-longitude').value.trim();
-
-            const payload = {
-                title,
-                description,
-                requiredEducation,
-                workMode
-            };
-
-            if (standardTitleIdRaw !== '') {
-                payload.standardTitleId = parseInt(standardTitleIdRaw, 10);
-            }
-
-            payload.requiredSkills = requiredSkillsRaw
-                .split(',')
-                .map(skill => skill.trim())
-                .filter(Boolean);
-
-            if (yearsOfExperienceRaw !== '') {
-                payload.yearsOfExperience = parseInt(yearsOfExperienceRaw, 10);
-            }
-
-            if (locationName !== '') {
-                payload.locationName = locationName;
-            }
-
-            if (latitudeRaw !== '') {
-                payload.latitude = parseFloat(latitudeRaw);
-            }
-
-            if (longitudeRaw !== '') {
-                payload.longitude = parseFloat(longitudeRaw);
-            }
-
-            return payload;
-        }
-
-        document.getElementById('createJobForm').addEventListener('submit', async (event) => {
-            event.preventDefault();
-
-            try {
-                const payload = collectJobPayload();
-                await jobsAPI.create(payload);
-
-                alert('Job created successfully.');
-                window.location.href = 'employer-dashboard.html';
-            } catch (error) {
-                alert(`Unable to create job: ${error.message}`);
-            }
-        });
-
-        function openCancelConfirmModal() {
-            cancelConfirmModal.classList.add('active');
-            cancelConfirmModal.setAttribute('aria-hidden', 'false');
-        }
-
-        function closeCancelConfirmModal() {
-            cancelConfirmModal.classList.remove('active');
-            cancelConfirmModal.setAttribute('aria-hidden', 'true');
-        }
-
-        cancelCreateJobBtn.addEventListener('click', openCancelConfirmModal);
-
-        keepEditingBtn.addEventListener('click', closeCancelConfirmModal);
-        cancelModalCloseBtn.addEventListener('click', closeCancelConfirmModal);
-
-        confirmCancelLeaveBtn.addEventListener('click', () => {
-            window.location.href = 'employer-dashboard.html';
-        });
-
-        cancelConfirmModal.addEventListener('click', (event) => {
-            if (event.target === cancelConfirmModal) {
-                closeCancelConfirmModal();
-            }
-        });
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && cancelConfirmModal.classList.contains('active')) {
-                closeCancelConfirmModal();
-            }
-        });
-    </script>
 </body>
 </html>

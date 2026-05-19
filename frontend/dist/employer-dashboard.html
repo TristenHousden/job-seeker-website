@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -13,8 +13,9 @@
                 <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
             <ul class="nav-menu">
-                <li><a href="create-job.html" class="btn-accent">+ Create Job</a></li>
-                <li><a href="employer-profile.html" class="btn-accent membership-btn">⚙ Update Profile</a></li>
+                <li><a href="#" data-nav="create-job" data-nav-role="employer" class="btn-accent">+ Create Job</a></li>
+                <li><a href="#" data-nav="employer-profile" data-nav-role="employer" class="btn-accent membership-btn">Update Profile</a></li>
+                <li><a href="#" data-logout class="btn-text">Sign Out</a></li>
             </ul>
         </div>
     </nav>
@@ -31,7 +32,7 @@
                     <input type="search" id="searchCandidates" class="search-input" placeholder="Name, skills, or role">
                     <input type="search" id="searchLocationEmp" class="search-input" placeholder="Location">
                     <input type="search" id="searchSkills" class="search-input" placeholder="Skills (comma separated)">
-                    <button type="button" class="search-btn" aria-label="Search candidates">🔎</button>
+                    <button type="button" class="search-btn" aria-label="Search candidates">ðŸ”Ž</button>
                     <button type="button" id="openCandidateFilterBtn" class="filter-btn" aria-label="Filter candidates">
                         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
                             <path fill="currentColor" d="M3 5h18l-7 7v6l-4-2v-4L3 5z" />
@@ -58,50 +59,14 @@
             <div class="section-header">
                 <h1>Job Listings</h1>
                 <p>Manage your active job listings and view applicant counts.</p>
-                <a href="create-job.html" class="btn-accent membership-btn">Create Job</a>
+                <a href="#" data-nav="create-job" data-nav-role="employer" class="btn-accent membership-btn">Create Job</a>
             </div>
             <div class="dashboard-section-card">
                 <h3>Your Listings</h3>
-                <div class="empty-state-inline">No listings yet.</div>
+                <div id="employerJobList" class="empty-state-inline">No listings yet.</div>
             </div>
         </section>
     </main>
-
-    <script>
-        const searchCandidatesInput = document.getElementById('searchCandidates');
-        const searchLocationEmpInput = document.getElementById('searchLocationEmp');
-        const searchSkillsInput = document.getElementById('searchSkills');
-        const searchCandidatesBtn = document.querySelector('.candidate-search-form .search-btn');
-        const searchResultsCountEmp = document.getElementById('searchResultsCountEmp');
-        const employerCandidateCards = Array.from(document.querySelectorAll('.employer-candidate-card'));
-
-        function updateSearchResultsCountEmp() {
-            const visible = employerCandidateCards.filter(c => c.style.display !== 'none').length;
-            searchResultsCountEmp.textContent = `${visible} candidate${visible === 1 ? '' : 's'} shown`;
-        }
-
-        function filterCandidates() {
-            const q = (searchCandidatesInput?.value || '').toLowerCase().trim();
-            const loc = (searchLocationEmpInput?.value || '').toLowerCase().trim();
-            const skillsTerm = (searchSkillsInput?.value || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
-
-            employerCandidateCards.forEach(card => {
-                const text = [card.dataset.name, card.dataset.skills, card.dataset.location, card.textContent].join(' ').toLowerCase();
-                const matchesQ = q === '' || text.includes(q);
-                const matchesLoc = loc === '' || text.includes(loc);
-                const matchesSkills = skillsTerm.length === 0 || skillsTerm.every(skill => text.includes(skill));
-                card.style.display = (matchesQ && matchesLoc && matchesSkills) ? '' : 'none';
-            });
-
-            updateSearchResultsCountEmp();
-        }
-
-        searchCandidatesInput && searchCandidatesInput.addEventListener('input', filterCandidates);
-        searchLocationEmpInput && searchLocationEmpInput.addEventListener('input', filterCandidates);
-        searchSkillsInput && searchSkillsInput.addEventListener('input', filterCandidates);
-        searchCandidatesBtn && searchCandidatesBtn.addEventListener('click', filterCandidates);
-        updateSearchResultsCountEmp();
-    </script>
 
     <div id="candidateFilterModal" class="modal" aria-hidden="true">
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="candidateFilterTitle">
@@ -125,42 +90,5 @@
     </div>
 
     <script src="script.js"></script>
-    <script>
-        const candidateFilterModal = document.getElementById('candidateFilterModal');
-        const openCandidateFilterBtn = document.getElementById('openCandidateFilterBtn');
-        const closeCandidateFilterModal = document.getElementById('closeCandidateFilterModal');
-        const applyCandidateFiltersBtn = document.getElementById('applyCandidateFilters');
-        const clearCandidateFiltersBtn = document.getElementById('clearCandidateFilters');
-
-        function openCandidateFilter() {
-            candidateFilterModal.classList.add('active');
-            candidateFilterModal.setAttribute('aria-hidden', 'false');
-        }
-        function closeCandidateFilter() {
-            candidateFilterModal.classList.remove('active');
-            candidateFilterModal.setAttribute('aria-hidden', 'true');
-        }
-
-        openCandidateFilterBtn?.addEventListener('click', openCandidateFilter);
-        closeCandidateFilterModal?.addEventListener('click', closeCandidateFilter);
-        candidateFilterModal?.addEventListener('click', e => { if (e.target === candidateFilterModal) closeCandidateFilter(); });
-
-        applyCandidateFiltersBtn?.addEventListener('click', () => {
-            const location = document.getElementById('candidateFilterLocation').value.trim().toLowerCase();
-            const skillsRaw = document.getElementById('candidateFilterSkills').value.trim();
-            const skills = skillsRaw ? skillsRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) : [];
-            window.candidateFilters = { location, skills };
-            closeCandidateFilter();
-            renderCandidatesGrid();
-        });
-
-        clearCandidateFiltersBtn?.addEventListener('click', () => {
-            window.candidateFilters = null;
-            document.getElementById('candidateFilterLocation').value = '';
-            document.getElementById('candidateFilterSkills').value = '';
-            closeCandidateFilter();
-            renderCandidatesGrid();
-        });
-    </script>
 </body>
 </html>

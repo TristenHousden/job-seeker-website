@@ -14,13 +14,13 @@
                 <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
             <ul class="nav-menu">
-                <li><a href="#" id="openSignInModal" class="btn-primary btn-signin-gradient" onclick="openSignInModal(); return false;">Sign In</a></li>
+                <li><a href="#" id="openSignInModal" class="btn-primary btn-signin-gradient">Sign In</a></li>
                 <li><a href="#" id="openRegisterTypeModal" class="btn-primary membership-btn">Get Started</a></li>
             </ul>
         </div>
     </nav>
 
-    <main id="landingPage" class="page active">
+    <main id="landingPage">
         <section class="hero">
             <div class="hero-container">
                 <div class="hero-section hero-seeker">
@@ -32,7 +32,7 @@
                             <div class="feature-item">✓ Smart resume upload</div>
                             <div class="feature-item">✓ Fast application process</div>
                         </div>
-                        <button class="btn-hero btn-primary-large" onclick="checkAndNavigate('candidate', 'candidate-dashboard.html')">Find Work Now</button>
+                        <button type="button" id="heroFindWorkBtn" class="btn-hero btn-primary-large">Find Work Now</button>
                     </div>
                     <div class="hero-visual seeker-visual"></div>
                 </div>
@@ -48,7 +48,7 @@
                             <div class="feature-item">✓ Smart matching</div>
                             <div class="feature-item">✓ Streamlined workflow</div>
                         </div>
-                        <button class="btn-hero btn-accent-large" onclick="checkAndNavigate('employer', 'employer-dashboard.html')">Post a Job</button>
+                        <button type="button" id="heroPostJobBtn" class="btn-hero btn-accent-large">Post a Job</button>
                     </div>
                     <div class="hero-visual employer-visual"></div>
                 </div>
@@ -106,11 +106,6 @@
                 </div>
             </div>
         </section>
-
-        <section id="testimonials" class="testimonials">
-            <div class="container">
-            </div>
-        </section>
     </main>
 
     <div id="signinModal" class="modal" aria-hidden="true">
@@ -163,14 +158,14 @@
                     <div class="type-icon">👤</div>
                     <h2>I'm a Job Seeker</h2>
                     <p>Find and apply to amazing opportunities</p>
-                    <button class="btn-primary-full" onclick="location.href='register-candidate.html'">Create Candidate Account</button>
+                    <button type="button" id="goRegisterCandidateBtn" class="btn-primary-full">Create Candidate Account</button>
                 </div>
 
                 <div class="register-type-card employer-card">
                     <div class="type-icon">🏢</div>
                     <h2>I'm an Employer</h2>
                     <p>Find and hire top talent</p>
-                    <button class="btn-accent-full" onclick="location.href='register-employer.html'">Create Employer Account</button>
+                    <button type="button" id="goRegisterEmployerBtn" class="btn-accent-full">Create Employer Account</button>
                 </div>
             </div>
 
