@@ -12,7 +12,7 @@
             <div class="navbar-logo">
                 <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
-            <a href="landing.html" class="btn-text">Back</a>
+            <a href="#" data-nav-back class="btn-text">Back</a>
         </div>
     </nav>
 
@@ -108,24 +108,12 @@
                         <label for="candidate-location">Location Name</label>
                         <input type="text" id="candidate-location" placeholder="e.g., San Francisco, CA" required>
                     </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="candidate-latitude">Latitude</label>
-                            <input type="number" id="candidate-latitude" placeholder="37.7749" step="0.0001" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="candidate-longitude">Longitude</label>
-                            <input type="number" id="candidate-longitude" placeholder="-122.4194" step="0.0001" required>
-                        </div>
-                    </div>
                 </div>
 
                 <button type="submit" class="btn-primary-full candidate-btn">Create Account</button>
             </form>
 
-            <p class="auth-footer">Already have an account? <a href="landing.html?open=signin" class="link-primary">Sign in</a></p>
+            <p class="auth-footer">Already have an account? <a href="#" data-open-signin class="link-primary">Sign in</a></p>
         </div>
     </main>
 

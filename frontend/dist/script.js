@@ -1,19 +1,113 @@
 const API_BASE_URL = 'http://localhost:8000/api';
 
+const PAGE_HREF = {
+    landing: 'landing.html',
+    'candidate-dashboard': 'candidate-dashboard.html',
+    'employer-dashboard': 'employer-dashboard.html',
+    'register-candidate': 'register-candidate.html',
+    'register-employer': 'register-employer.html',
+    'create-job': 'create-job.html',
+    'candidate-profile': 'candidate-profile.html',
+    'employer-profile': 'employer-profile.html',
+    'membership-candidate': 'membership-candidate.html',
+    'membership-employer': 'membership-employer.html'
+};
+
+const PUBLIC_PAGES = new Set([
+    'landing.html',
+    'index.html',
+    'register-candidate.html',
+    'register-employer.html'
+]);
+
+const PAGE_ROLES = {
+    'candidate-dashboard.html': 'candidate',
+    'employer-dashboard.html': 'employer',
+    'candidate-profile.html': 'candidate',
+    'employer-profile.html': 'employer',
+    'membership-candidate.html': 'candidate',
+    'membership-employer.html': 'employer',
+    'create-job.html': 'employer'
+};
+
+const EDUCATION_MAP = {
+    'high-school': 'High School',
+    associate: 'Diploma',
+    bachelor: 'Bachelors Degree',
+    master: 'Masters Degree',
+    phd: 'PhD',
+    other: 'Diploma'
+};
+
+const EXPERIENCE_MAP = {
+    '0-1': 0,
+    '1-3': 2,
+    '3-5': 4,
+    '5-10': 7,
+    '10+': 10
+};
+
+let currentUser = null;
+let userType = null;
+let activeApplyJobId = null;
+
+function getCurrentPageKey() {
+    const file = window.location.pathname.split('/').pop();
+    return file || 'landing.html';
+}
+
 function getAuthToken() {
     return localStorage.getItem('authToken');
 }
 
-async function apiCall(endpoint, options = {}) {
+function clearSession() {
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('refreshToken');
+    currentUser = null;
+    userType = null;
+}
+
+async function tryRefreshToken() {
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (!refreshToken) {
+        return false;
+    }
+
+    try {
+        const data = await apiCall(
+            '/auth/refresh',
+            {
+                method: 'POST',
+                body: JSON.stringify({ refreshToken }),
+                skipAuth: true
+            },
+            false
+        );
+        if (data?.accessToken) {
+            localStorage.setItem('authToken', data.accessToken);
+            if (data.refreshToken) {
+                localStorage.setItem('refreshToken', data.refreshToken);
+            }
+            return true;
+        }
+    } catch {
+        /* refresh failed */
+    }
+    return false;
+}
+
+async function apiCall(endpoint, options = {}, allowRetry = true) {
     const url = `${API_BASE_URL}${endpoint}`;
-    const headers = {
-        'Content-Type': 'application/json',
-        ...options.headers
-    };
+    const isFormData = options.body instanceof FormData;
+    const headers = { ...options.headers };
+
+    if (!isFormData && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+    }
 
     const token = getAuthToken();
     if (token && !options.skipAuth) {
-        headers['Authorization'] = `Bearer ${token}`;
+        headers.Authorization = `Bearer ${token}`;
     }
 
     const response = await fetch(url, {
@@ -21,115 +115,142 @@ async function apiCall(endpoint, options = {}) {
         headers
     });
 
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP Error: ${response.status}`);
-    }
-
     if (response.status === 204) {
         return null;
     }
 
-    return await response.json();
+    if (response.status === 401 && allowRetry && !options.skipAuth) {
+        const refreshed = await tryRefreshToken();
+        if (refreshed) {
+            return apiCall(endpoint, options, false);
+        }
+        clearSession();
+        if (!PUBLIC_PAGES.has(getCurrentPageKey())) {
+            localStorage.setItem('redirectAfterSignIn', getCurrentPageKey());
+            window.location.href = 'landing.html?open=signin';
+        }
+        throw new Error('Session expired. Please sign in again.');
+    }
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || `HTTP Error: ${response.status}`);
+    }
+
+    const text = await response.text();
+    if (!text) {
+        return null;
+    }
+
+    return JSON.parse(text);
+}
+
+async function apiUpload(endpoint, formData) {
+    return apiCall(endpoint, {
+        method: 'POST',
+        body: formData
+    });
 }
 
 const authAPI = {
-    signup: async (email, password, role) => {
-        return apiCall('/auth/signup', {
+    signup: (email, password, role) =>
+        apiCall('/auth/signup', {
             method: 'POST',
             body: JSON.stringify({ email, password, role }),
             skipAuth: true
-        });
-    },
-    login: async (email, password) => {
-        return apiCall('/auth/login', {
+        }),
+    login: (email, password) =>
+        apiCall('/auth/login', {
             method: 'POST',
             body: JSON.stringify({ email, password }),
             skipAuth: true
-        });
-    },
-    logout: async () => {
-        return apiCall('/auth/logout', { method: 'POST' });
-    }
+        }),
+    logout: () => apiCall('/auth/logout', { method: 'POST' }),
+    refresh: (refreshToken) =>
+        apiCall('/auth/refresh', {
+            method: 'POST',
+            body: JSON.stringify({ refreshToken }),
+            skipAuth: true
+        })
 };
 
 const jobsAPI = {
-    search: async (params = {}) => {
-        const queryString = new URLSearchParams(params).toString();
-        return apiCall(`/jobs${queryString ? '?' + queryString : ''}`);
+    search: (params = {}) => {
+        const query = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                query.set(key, value);
+            }
+        });
+        const qs = query.toString();
+        return apiCall(`/jobs${qs ? `?${qs}` : ''}`);
     },
-    getRecommendations: async () => {
-        return apiCall('/jobs/recommendations');
-    },
-    getById: async (jobId) => {
-        return apiCall(`/jobs/${jobId}`);
-    },
-    create: async (jobData) => {
-        return apiCall('/jobs', {
+    getRecommendations: () => apiCall('/jobs/recommendations'),
+
+    create: (jobData) =>
+        apiCall('/jobs', {
             method: 'POST',
             body: JSON.stringify(jobData)
-        });
-    },
-    update: async (jobId, jobData) => {
-        return apiCall(`/jobs/${jobId}`, {
-            method: 'PUT',
-            body: JSON.stringify(jobData)
-        });
-    },
-    delete: async (jobId) => {
-        return apiCall(`/jobs/${jobId}`, { method: 'DELETE' });
-    }
+        }),
+    delete: (jobId) => apiCall(`/jobs/${jobId}`, { method: 'DELETE' })
 };
 
 const applicationsAPI = {
-    apply: async (jobId) => {
-        return apiCall(`/jobs/${jobId}/applications`, { method: 'POST' });
-    },
-    getForJob: async (jobId) => {
-        return apiCall(`/jobs/${jobId}/applications`);
-    },
-    getForCandidate: async () => {
-        return apiCall('/applications/candidate');
-    },
-    updateStatus: async (applicationId, status) => {
-        return apiCall(`/applications/${applicationId}`, {
-            method: 'PUT',
+    apply: (jobId) => apiCall(`/jobs/${jobId}/applications`, { method: 'POST' }),
+    getForJob: (jobId) => apiCall(`/jobs/${jobId}/applications`),
+    getForCandidate: () => apiCall('/applications/me'),
+    updateStatus: (applicationId, status) =>
+        apiCall(`/applications/${applicationId}`, {
+            method: 'PATCH',
             body: JSON.stringify({ status })
-        });
-    }
+        })
 };
 
 const profileAPI = {
-    getCandidate: async () => {
-        return apiCall('/profile/candidate');
-    },
-    createCandidate: async (profileData) => {
-        return apiCall('/profile/candidate', {
+    getMe: () => apiCall('/profile/me'),
+    createCandidate: (profileData) =>
+        apiCall('/profile/candidate', {
             method: 'POST',
             body: JSON.stringify(profileData)
-        });
-    },
-    updateCandidate: async (profileData) => {
-        return apiCall('/profile/candidate', {
+        }),
+    updateCandidate: (profileData) =>
+        apiCall('/profile/candidate', {
             method: 'PUT',
             body: JSON.stringify(profileData)
-        });
-    },
-    getEmployer: async () => {
-        return apiCall('/profile/employer');
-    },
-    createEmployer: async (profileData) => {
-        return apiCall('/profile/employer', {
+        }),
+    createEmployer: (profileData) =>
+        apiCall('/profile/employer', {
             method: 'POST',
             body: JSON.stringify(profileData)
-        });
-    },
-    updateEmployer: async (profileData) => {
-        return apiCall('/profile/employer', {
+        }),
+    updateEmployer: (profileData) =>
+        apiCall('/profile/employer', {
             method: 'PUT',
             body: JSON.stringify(profileData)
-        });
+        }),
+    uploadResume: (file) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        return apiUpload('/profile/candidate/resume', formData);
     }
+};
+
+const candidatesAPI = {
+    search: (params = {}) => {
+        const query = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                query.set(key, value);
+            }
+        });
+        const qs = query.toString();
+        return apiCall(`/candidates${qs ? `?${qs}` : ''}`);
+    },
+    getRecommendations: (jobId) => apiCall(`/candidates/recommendations/${jobId}`)
+};
+
+const titlesAPI = {
+    search: (q) => apiCall(`/titles/search?q=${encodeURIComponent(q)}`)
 };
 
 function getMembershipStatus() {
@@ -140,27 +261,311 @@ function setMembershipStatus(status) {
     localStorage.setItem('membership', status);
     if (status === 'member') {
         const now = new Date();
-        const expiry = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
+        const expiry = new Date(
+            now.getFullYear(),
+            now.getMonth() + 1,
+            now.getDate(),
+            now.getHours(),
+            now.getMinutes(),
+            now.getSeconds()
+        );
         localStorage.setItem('membershipExpiry', expiry.toISOString());
     } else {
         localStorage.removeItem('membershipExpiry');
     }
 }
 
-let currentUser = null;
-let userType = null;
-let currentJobId = null;
-let currentConversation = null;
-let savedJobs = [];
+function saveToLocalStorage() {
+    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    localStorage.setItem('userType', userType);
+}
 
-document.addEventListener('DOMContentLoaded', function() {
-    initializeApp();
+function loadFromLocalStorage() {
+    const user = localStorage.getItem('currentUser');
+    const type = localStorage.getItem('userType');
+
+    if (user) currentUser = JSON.parse(user);
+    if (type) userType = type;
+}
+
+async function fetchUserRole() {
+    if (!getAuthToken()) {
+        return null;
+    }
+
+    try {
+        const profile = await profileAPI.getMe();
+        const email = localStorage.getItem('userEmail') || currentUser?.email || '';
+
+        if (profile && profile.companyName !== undefined) {
+            userType = 'employer';
+            currentUser = { email, name: profile.companyName };
+            localStorage.setItem('employerProfile', JSON.stringify(profile));
+        } else if (profile) {
+            userType = 'candidate';
+            currentUser = { email, name: profile.fullName || email };
+            localStorage.setItem('candidateProfile', JSON.stringify(profile));
+        }
+
+        saveToLocalStorage();
+        return userType;
+    } catch {
+        return userType;
+    }
+}
+
+async function ensureAuth(expectedRole) {
+    if (!getAuthToken()) {
+        localStorage.setItem('redirectAfterSignIn', getCurrentPageKey());
+        window.location.href = 'landing.html?open=signin';
+        return false;
+    }
+
+    if (!userType) {
+        await fetchUserRole();
+    }
+
+    if (expectedRole && userType && userType !== expectedRole) {
+        window.location.href = PAGE_HREF[userType === 'employer' ? 'employer-dashboard' : 'candidate-dashboard'];
+        return false;
+    }
+
+    return true;
+}
+
+function normalizeList(data) {
+    if (!data) return [];
+    return Array.isArray(data) ? data : [];
+}
+
+const PAGE_INIT = {
+    'landing.html': initLandingPage,
+    'index.html': initLandingPage,
+    'candidate-dashboard.html': initCandidateDashboardPage,
+    'employer-dashboard.html': initEmployerDashboardPage,
+    'register-candidate.html': initRegisterCandidatePage,
+    'register-employer.html': initRegisterEmployerPage,
+    'create-job.html': initCreateJobPage,
+    'candidate-profile.html': initCandidateProfilePage,
+    'employer-profile.html': initEmployerProfilePage,
+    'membership-candidate.html': initMembershipCandidatePage,
+    'membership-employer.html': initMembershipEmployerPage
+};
+
+document.addEventListener('DOMContentLoaded', async () => {
+    loadFromLocalStorage();
     setupEventListeners();
+
+    const page = getCurrentPageKey();
+    const allowed = await guardPageAccess(page);
+    if (!allowed) {
+        return;
+    }
+
+    const init = PAGE_INIT[page];
+    if (init) {
+        await init();
+    }
 });
 
-function initializeApp() {
-    loadFromLocalStorage();
-    navigateTo('landing');
+async function guardPageAccess(page) {
+    if (PUBLIC_PAGES.has(page)) {
+        return true;
+    }
+
+    const requiredRole = PAGE_ROLES[page];
+    if (!requiredRole) {
+        return true;
+    }
+
+    return ensureAuth(requiredRole);
+}
+
+async function logoutUser() {
+    try {
+        await authAPI.logout();
+    } catch {
+        /* proceed with local logout */
+    }
+    clearSession();
+    saveToLocalStorage();
+    window.location.href = 'landing.html';
+}
+
+function setupEventListeners() {
+    document.getElementById('openSignInModal')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        openSignInModal();
+    });
+
+    setupGlobalNavLinks();
+
+    document.getElementById('openRegisterTypeModal')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        openModal('registerTypeModal');
+    });
+
+    document.getElementById('openRegisterTypeFromSignIn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeSignInModal();
+        openModal('registerTypeModal');
+    });
+
+    document.getElementById('openSignInFromRegister')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeModal('registerTypeModal');
+        openSignInModal();
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const modalId = btn.getAttribute('data-close-modal');
+            if (modalId === 'signinModal') {
+                closeSignInModal();
+            } else if (modalId) {
+                closeModal(modalId);
+            }
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal.active').forEach((modal) => {
+                modal.classList.remove('active');
+            });
+            document.body.style.overflow = '';
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (e.target === document.getElementById('signinModal')) {
+            closeSignInModal();
+        }
+
+        if (e.target === document.getElementById('registerTypeModal')) {
+            closeModal('registerTypeModal');
+        }
+    });
+}
+
+function setupGlobalNavLinks() {
+    document.querySelectorAll('[data-nav]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+            e.preventDefault();
+            const pageKey = el.getAttribute('data-nav');
+            const authRole = el.getAttribute('data-nav-role');
+            if (authRole) {
+                navigateWithAuth(authRole, pageKey);
+            } else {
+                navigateToPage(pageKey);
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-go-register]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+            e.preventDefault();
+            goToRegisterPage(el.getAttribute('data-go-register'));
+        });
+    });
+
+    document.querySelectorAll('[data-open-signin]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+            e.preventDefault();
+            openSignInOrRedirect();
+        });
+    });
+
+    document.querySelectorAll('[data-nav-back]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+            e.preventDefault();
+            navigateBackFromAuthPage();
+        });
+    });
+
+    document.querySelectorAll('[data-logout]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+            e.preventDefault();
+            logoutUser();
+        });
+    });
+}
+
+function navigateToPage(pageKey) {
+    const href = PAGE_HREF[pageKey];
+    if (href) {
+        window.location.href = href;
+    }
+}
+
+async function navigateWithAuth(requiredRole, pageKey) {
+    const ok = await ensureAuth(requiredRole);
+    if (ok) {
+        navigateToPage(pageKey);
+    }
+}
+
+async function navigateBackFromAuthPage() {
+    if (getAuthToken()) {
+        const role = await fetchUserRole();
+        if (role === 'candidate') {
+            window.location.href = PAGE_HREF['candidate-dashboard'];
+            return;
+        }
+        if (role === 'employer') {
+            window.location.href = PAGE_HREF['employer-dashboard'];
+            return;
+        }
+    }
+    navigateToPage('landing');
+}
+
+async function goToRegisterPage(role) {
+    if (getAuthToken()) {
+        const resolved = await fetchUserRole();
+        if (resolved === role) {
+            window.location.href = PAGE_HREF[`${role}-dashboard`];
+            return;
+        }
+        if (resolved) {
+            showErrorModal(
+                'Already signed in',
+                `You are signed in as a ${resolved}. Sign out before creating another account type.`
+            );
+            return;
+        }
+    }
+    navigateToPage(role === 'employer' ? 'register-employer' : 'register-candidate');
+}
+
+function openSignInOrRedirect() {
+    if (document.getElementById('signinModal')) {
+        openSignInModal();
+    } else {
+        window.location.href = 'landing.html?open=signin';
+    }
+}
+
+async function initLandingPage() {
+    document.getElementById('heroFindWorkBtn')?.addEventListener('click', () => {
+        checkAndNavigate('candidate', PAGE_HREF['candidate-dashboard']);
+    });
+    document.getElementById('heroPostJobBtn')?.addEventListener('click', () => {
+        checkAndNavigate('employer', PAGE_HREF['employer-dashboard']);
+    });
+    document.getElementById('goRegisterCandidateBtn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        goToRegisterPage('candidate');
+    });
+    document.getElementById('goRegisterEmployerBtn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        goToRegisterPage('employer');
+    });
+
+    if (getAuthToken()) {
+        const role = await fetchUserRole();
+        updateLandingAuthState(role);
+    }
 
     const pageParams = new URLSearchParams(window.location.search);
     if (pageParams.get('open') === 'signin') {
@@ -168,164 +573,240 @@ function initializeApp() {
     }
 }
 
-function setupEventListeners() {
-    document.querySelector('.hamburger')?.addEventListener('click', toggleMobileMenu);
+function updateLandingAuthState(role) {
+    const signInBtn = document.getElementById('openSignInModal');
+    const getStartedBtn = document.getElementById('openRegisterTypeModal');
+    if (!role) return;
 
-    const registerTypeTrigger = document.getElementById('openRegisterTypeModal');
-    registerTypeTrigger?.addEventListener('click', function(e) {
-        e.preventDefault();
-        openModal('registerTypeModal');
-    });
+    const dashboardKey = role === 'employer' ? 'employer-dashboard' : 'candidate-dashboard';
+    const label = role === 'employer' ? 'Go to Employer Dashboard' : 'Go to Dashboard';
 
-    const signInRegisterTrigger = document.getElementById('openRegisterTypeFromSignIn');
-    signInRegisterTrigger?.addEventListener('click', function(e) {
-        e.preventDefault();
-        closeSignInModal();
-        openModal('registerTypeModal');
-    });
+    if (signInBtn) {
+        signInBtn.textContent = label;
+        signInBtn.onclick = (e) => {
+            e.preventDefault();
+            navigateToPage(dashboardKey);
+        };
+    }
 
-    const signInFromRegisterTrigger = document.getElementById('openSignInFromRegister');
-    signInFromRegisterTrigger?.addEventListener('click', function(e) {
-        e.preventDefault();
-        closeModal('registerTypeModal');
-        openSignInModal();
-    });
+    if (getStartedBtn) {
+        getStartedBtn.textContent = label;
+        getStartedBtn.onclick = (e) => {
+            e.preventDefault();
+            navigateToPage(dashboardKey);
+        };
+    }
+}
 
-    document.querySelectorAll('[data-close-modal]').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const modalId = this.getAttribute('data-close-modal');
-            if (modalId) {
-                closeModal(modalId);
+async function initRegisterCandidatePage() {
+    setupRegisterPageNav();
+    if (!getAuthToken()) return;
+    const role = await fetchUserRole();
+    if (role === 'candidate') {
+        window.location.href = PAGE_HREF['candidate-dashboard'];
+    } else if (role === 'employer') {
+        window.location.href = PAGE_HREF['employer-dashboard'];
+    }
+}
+
+async function initRegisterEmployerPage() {
+    setupRegisterPageNav();
+    if (!getAuthToken()) return;
+    const role = await fetchUserRole();
+    if (role === 'employer') {
+        window.location.href = PAGE_HREF['employer-dashboard'];
+    } else if (role === 'candidate') {
+        window.location.href = PAGE_HREF['candidate-dashboard'];
+    }
+}
+
+function setupRegisterPageNav() {
+    /* data-nav-back and data-open-signin wired in setupGlobalNavLinks */
+}
+
+async function initMembershipCandidatePage() {
+    await loadMembershipProfile('candidate');
+    setupMembershipPage('candidate');
+}
+
+async function initMembershipEmployerPage() {
+    await loadMembershipProfile('employer');
+    setupMembershipPage('employer');
+}
+
+async function loadMembershipProfile(role) {
+    try {
+        const profile = await profileAPI.getMe();
+        if (role === 'candidate') {
+            window._candidateProfile = profile;
+            localStorage.setItem('candidateProfile', JSON.stringify(profile));
+            if (profile?.fullName) {
+                localStorage.setItem('userName', profile.fullName);
             }
-        });
-    });
-
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            document.querySelectorAll('.modal.active').forEach(modal => {
-                modal.classList.remove('active');
-            });
-            document.body.style.overflow = '';
+        } else {
+            window._employerProfile = profile;
+            localStorage.setItem('employerProfile', JSON.stringify(profile));
+            if (profile?.companyName) {
+                localStorage.setItem('userName', profile.companyName);
+            }
         }
-    });
+    } catch (err) {
+        console.warn('Could not load profile for membership page:', err);
+    }
+}
 
-    document.addEventListener('click', function(e) {
-        if (!e.target.closest('.notification-btn') && !e.target.closest('#notificationDropdown')) {
-            document.getElementById('notificationDropdown')?.classList.remove('active');
+function setupMembershipPage(role) {
+    const profileKey = role === 'candidate' ? '_candidateProfile' : '_employerProfile';
+
+    function refreshMembershipUI() {
+        const status = getMembershipStatus();
+        const el = document.getElementById('membershipStatus');
+        if (el) el.textContent = status === 'member' ? 'Member' : 'Free';
+
+        const note = document.getElementById('membershipNote');
+        if (note) {
+            note.textContent =
+                status === 'member'
+                    ? 'You have unlimited recommendations.'
+                    : 'Free users see up to 10 recommendations.';
         }
-        if (!e.target.closest('.profile-btn') && !e.target.closest('#profileMenu')) {
-            document.getElementById('profileMenu')?.classList.remove('active');
+
+        const cancelBtn = document.getElementById('cancelMembershipBtn');
+        const becomeBtn = document.getElementById('becomeMemberBtn');
+        const expiryEl = document.getElementById('membershipExpiry');
+
+        if (status === 'member') {
+            if (cancelBtn) cancelBtn.style.display = 'block';
+            if (becomeBtn) becomeBtn.style.display = 'none';
+            const expiry = localStorage.getItem('membershipExpiry');
+            if (expiryEl && expiry) {
+                const d = new Date(expiry);
+                expiryEl.innerHTML = `<span class="expiry-label">Next billing date</span><span class="expiry-date">${d.toLocaleDateString()}</span>`;
+            }
+        } else {
+            if (cancelBtn) cancelBtn.style.display = 'none';
+            if (becomeBtn) becomeBtn.style.display = 'inline-block';
+            if (expiryEl) expiryEl.textContent = '';
         }
+    }
 
-        const signinModal = document.getElementById('signinModal');
-        if (e.target === signinModal) {
-            closeSignInModal();
-        }
+    const cancelMembershipModal = document.getElementById('cancelMembershipModal');
+    const cancelMembershipBtn = document.getElementById('cancelMembershipBtn');
+    const confirmCancelMembership = document.getElementById('confirmCancelMembership');
+    const keepMembershipBtn = document.getElementById('keepMembershipBtn');
+    const closeCancelMembershipModal = document.getElementById('closeCancelMembershipModal');
 
-        const registerTypeModal = document.getElementById('registerTypeModal');
-        if (e.target === registerTypeModal) {
-            closeModal('registerTypeModal');
-        }
+    const openCancelMembershipModal = () => {
+        cancelMembershipModal?.classList.add('active');
+        cancelMembershipModal?.setAttribute('aria-hidden', 'false');
+    };
+    const closeCancelMembershipModalFn = () => {
+        cancelMembershipModal?.classList.remove('active');
+        cancelMembershipModal?.setAttribute('aria-hidden', 'true');
+    };
+
+    cancelMembershipBtn?.addEventListener('click', openCancelMembershipModal);
+    keepMembershipBtn?.addEventListener('click', closeCancelMembershipModalFn);
+    closeCancelMembershipModal?.addEventListener('click', closeCancelMembershipModalFn);
+    cancelMembershipModal?.addEventListener('click', (e) => {
+        if (e.target === cancelMembershipModal) closeCancelMembershipModalFn();
     });
-}
 
-function navigateTo(page) {
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-
-    const pageElement = document.getElementById(page + 'Page');
-    if (pageElement) {
-        pageElement.classList.add('active');
-        window.scrollTo(0, 0);
-    }
-
-    switch (page) {
-        case 'candidate-dashboard':
-            initializeCandidateDashboard();
-            break;
-        case 'employer-dashboard':
-            initializeEmployerDashboard();
-            break;
-        case 'job-detail':
-            initializeJobDetail();
-            break;
-    }
-}
-
-function switchCandidateSection(section) {
-    document.querySelectorAll('#candidateDashboardPage .content-section').forEach(s => {
-        s.classList.remove('active');
+    confirmCancelMembership?.addEventListener('click', () => {
+        setMembershipStatus('free');
+        refreshMembershipUI();
+        closeCancelMembershipModalFn();
+        showToast('Membership cancelled.');
     });
-    document.getElementById(section + 'Section').classList.add('active');
 
-    document.querySelectorAll('.candidate-sidebar .nav-item').forEach(item => {
-        item.classList.remove('active');
+    const paymentModal = document.getElementById('paymentModal');
+    const closePaymentModal = document.getElementById('closePaymentModal');
+    const payNowBtn = document.getElementById('payNowBtn');
+    const cancelPaymentBtn = document.getElementById('cancelPaymentBtn');
+
+    const openPaymentModal = () => {
+        const profile = window[profileKey] || {};
+        const defaultName =
+            profile.fullName ||
+            profile.companyName ||
+            localStorage.getItem('userName') ||
+            localStorage.getItem('userEmail') ||
+            'Test User';
+        const cardName = document.getElementById('cardName');
+        if (cardName) cardName.value = defaultName;
+        const cardNumber = document.getElementById('cardNumber');
+        if (cardNumber) cardNumber.value = '4242 4242 4242 4242';
+        const cardExpiry = document.getElementById('cardExpiry');
+        if (cardExpiry) cardExpiry.value = '12/30';
+        const cardCvc = document.getElementById('cardCvc');
+        if (cardCvc) cardCvc.value = '123';
+
+        paymentModal?.classList.add('active');
+        paymentModal?.setAttribute('aria-hidden', 'false');
+    };
+
+    const closePaymentModalFn = () => {
+        paymentModal?.classList.remove('active');
+        paymentModal?.setAttribute('aria-hidden', 'true');
+    };
+
+    document.getElementById('becomeMemberBtn')?.addEventListener('click', openPaymentModal);
+    closePaymentModal?.addEventListener('click', closePaymentModalFn);
+    cancelPaymentBtn?.addEventListener('click', closePaymentModalFn);
+    paymentModal?.addEventListener('click', (e) => {
+        if (e.target === paymentModal) closePaymentModalFn();
     });
-    event.target.closest('.nav-item').classList.add('active');
 
-    if (section === 'jobs') {
-        renderJobsGrid();
-    } else if (section === 'applications') {
-        renderApplications();
-    } else if (section === 'saved') {
-        renderSavedJobs();
-    } else if (section === 'messages') {
-        renderConversations('candidate');
-    }
-}
-
-function switchEmployerSection(section) {
-    document.querySelectorAll('#employerDashboardPage .content-section').forEach(s => {
-        s.classList.remove('active');
+    payNowBtn?.addEventListener('click', () => {
+        payNowBtn.disabled = true;
+        payNowBtn.textContent = 'Processing...';
+        setTimeout(() => {
+            setMembershipStatus('member');
+            refreshMembershipUI();
+            closePaymentModalFn();
+            payNowBtn.disabled = false;
+            payNowBtn.textContent = 'Pay & Subscribe';
+            showToast('Membership activated.');
+        }, 800);
     });
-    document.getElementById(section.replace('-', '') + 'Section').classList.add('active');
 
-    document.querySelectorAll('.employer-sidebar .nav-item').forEach(item => {
-        item.classList.remove('active');
-    });
-    event.target.closest('.nav-item').classList.add('active');
-
-    if (section === 'candidates') {
-        renderCandidatesGrid();
-    } else if (section === 'messages') {
-        renderConversations('employer');
-    }
+    refreshMembershipUI();
 }
 
-function handleHeroFindWork() {
-    if (currentUser && userType === 'candidate') {
-        navigateTo('candidate-dashboard');
-    } else {
-        openSignInModal();
+async function checkAndNavigate(userRole, destination) {
+    if (getAuthToken()) {
+        await fetchUserRole();
     }
-}
 
-function handleHeroPostJob() {
-    if (currentUser && userType === 'employer') {
-        navigateTo('employer-dashboard');
-    } else {
-        openSignInModal();
-    }
-}
-
-function checkAndNavigate(userRole, destination) {
-    if (currentUser && userType === userRole) {
+    if (userType === userRole) {
         window.location.href = destination;
-    } else {
-        localStorage.setItem('redirectAfterSignIn', destination);
-        openSignInModal();
+        return;
     }
+
+    if (getAuthToken() && userType && userType !== userRole) {
+        showErrorModal(
+            'Wrong account type',
+            `You are signed in as a ${userType}. Please use the correct dashboard or sign out.`
+        );
+        return;
+    }
+
+    localStorage.setItem('redirectAfterSignIn', destination);
+    openSignInOrRedirect();
 }
 
 function openSignInModal() {
-    document.getElementById('signinModal').classList.add('active');
+    document.getElementById('signinModal')?.classList.add('active');
     document.body.style.overflow = 'hidden';
 }
 
 function closeSignInModal() {
-    document.getElementById('signinModal').classList.remove('active');
+    document.getElementById('signinModal')?.classList.remove('active');
     document.body.style.overflow = 'auto';
-    document.getElementById('signin-email').value = '';
-    document.getElementById('signin-password').value = '';
+    const email = document.getElementById('signin-email');
+    const password = document.getElementById('signin-password');
+    if (email) email.value = '';
+    if (password) password.value = '';
 }
 
 function handleSignIn(e) {
@@ -333,43 +814,32 @@ function handleSignIn(e) {
     const email = document.getElementById('signin-email').value;
     const password = document.getElementById('signin-password').value;
 
-    authAPI.login(email, password)
-        .then(response => {
+    authAPI
+        .login(email, password)
+        .then((response) => {
             localStorage.setItem('authToken', response.accessToken);
             localStorage.setItem('refreshToken', response.refreshToken);
-
-            return profileAPI.getCandidate()
-                .then(() => {
-                    currentUser = { email, name: email };
-                    userType = 'candidate';
-                })
-                .catch(() => {
-                    return profileAPI.getEmployer()
-                        .then(() => {
-                            currentUser = { email, name: email };
-                            userType = 'employer';
-                        });
-                });
+            localStorage.setItem('userEmail', email);
+            return fetchUserRole();
         })
         .then(() => {
             const redirectDest = localStorage.getItem('redirectAfterSignIn');
-
             saveToLocalStorage();
             closeSignInModal();
             showSuccessModal('Welcome back!', 'You have been signed in successfully.');
 
-            const destination = redirectDest || 'candidate-dashboard';
+            const defaultDest =
+                userType === 'employer'
+                    ? PAGE_HREF['employer-dashboard']
+                    : PAGE_HREF['candidate-dashboard'];
+            const destination = redirectDest || defaultDest;
             localStorage.removeItem('redirectAfterSignIn');
 
             setTimeout(() => {
-                if (destination && destination.endsWith('.html')) {
-                    window.location.href = destination;
-                } else {
-                    navigateTo(destination);
-                }
-            }, 1500);
+                window.location.href = destination;
+            }, 1200);
         })
-        .catch(error => {
+        .catch((error) => {
             showErrorModal('Sign In Failed', error.message || 'Invalid email or password');
         });
 }
@@ -381,47 +851,53 @@ function handleRegisterCandidate(e) {
     const password = document.getElementById('candidate-password').value;
     const confirmPassword = document.getElementById('candidate-confirm-password').value;
     const phone = document.getElementById('candidate-contact').value;
-    const education = document.getElementById('candidate-education').value;
+    const education = EDUCATION_MAP[document.getElementById('candidate-education').value] || 'Bachelors Degree';
     const major = document.getElementById('candidate-field').value;
-    const yearsOfExperience = parseInt(document.getElementById('candidate-experience').value) || 0;
-    const skills = document.getElementById('candidate-skills').value.split(',').map(s => s.trim()).filter(s => s);
+    const yearsOfExperience =
+        EXPERIENCE_MAP[document.getElementById('candidate-experience').value] ?? 0;
+    const skills = document
+        .getElementById('candidate-skills')
+        .value.split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
     const locationName = document.getElementById('candidate-location').value;
-    const latitude = parseFloat(document.getElementById('candidate-latitude').value);
-    const longitude = parseFloat(document.getElementById('candidate-longitude').value);
 
     if (password !== confirmPassword) {
         showErrorModal('Registration Failed', 'Passwords do not match. Please type the same password twice.');
         return;
     }
 
-    authAPI.signup(email, password, 'candidate')
-        .then(() => {
-            return authAPI.login(email, password)
-                .then(loginResponse => {
-                    localStorage.setItem('authToken', loginResponse.accessToken);
-                    localStorage.setItem('refreshToken', loginResponse.refreshToken);
-                    currentUser = { name: fullName, email: email };
-                    userType = 'candidate';
-                    saveToLocalStorage();
+    authAPI
+        .signup(email, password, 'candidate')
+        .then(() => authAPI.login(email, password))
+        .then((loginResponse) => {
+            localStorage.setItem('authToken', loginResponse.accessToken);
+            localStorage.setItem('refreshToken', loginResponse.refreshToken);
+            localStorage.setItem('userEmail', email);
+            currentUser = { name: fullName, email };
+            userType = 'candidate';
+            saveToLocalStorage();
 
-                    return profileAPI.createCandidate({
-                        fullName,
-                        phone,
-                        education,
-                        major,
-                        yearsOfExperience,
-                        skills,
-                        locationName,
-                        latitude,
-                        longitude
-                    });
-                });
+            return profileAPI.createCandidate({
+                fullName,
+                phone,
+                education,
+                major,
+                yearsOfExperience,
+                skills,
+                locationName
+            });
         })
         .then(() => {
-            showSuccessModal('Account Created!', 'Welcome to Intelligent Talent Matching Platform. Your account has been created successfully.');
-            setTimeout(() => navigateTo('candidate-dashboard'), 1500);
+            showSuccessModal(
+                'Account Created!',
+                'Welcome to Intelligent Talent Matching Platform. Your account has been created successfully.'
+            );
+            setTimeout(() => {
+                window.location.href = PAGE_HREF['candidate-dashboard'];
+            }, 1200);
         })
-        .catch(error => {
+        .catch((error) => {
             showErrorModal('Registration Failed', error.message || 'Unable to create account');
         });
 }
@@ -440,352 +916,902 @@ function handleRegisterEmployer(e) {
         return;
     }
 
-    authAPI.signup(email, password, 'employer')
-        .then(() => {
-            return authAPI.login(email, password)
-                .then(loginResponse => {
-                    localStorage.setItem('authToken', loginResponse.accessToken);
-                    localStorage.setItem('refreshToken', loginResponse.refreshToken);
-                    currentUser = { name: companyName, email: email };
-                    userType = 'employer';
-                    saveToLocalStorage();
+    authAPI
+        .signup(email, password, 'employer')
+        .then(() => authAPI.login(email, password))
+        .then((loginResponse) => {
+            localStorage.setItem('authToken', loginResponse.accessToken);
+            localStorage.setItem('refreshToken', loginResponse.refreshToken);
+            localStorage.setItem('userEmail', email);
+            currentUser = { name: companyName, email };
+            userType = 'employer';
+            saveToLocalStorage();
 
-                    return profileAPI.createEmployer({
-                        companyName,
-                        description,
-                        website
-                    });
-                });
+            return profileAPI.createEmployer({
+                companyName,
+                description,
+                website
+            });
         })
         .then(() => {
-            showSuccessModal('Account Created!', 'Welcome to Intelligent Talent Matching Platform. Your company account has been created.');
-            setTimeout(() => navigateTo('employer-dashboard'), 1500);
+            showSuccessModal(
+                'Account Created!',
+                'Welcome to Intelligent Talent Matching Platform. Your company account has been created.'
+            );
+            setTimeout(() => {
+                window.location.href = PAGE_HREF['employer-dashboard'];
+            }, 1200);
         })
-        .catch(error => {
+        .catch((error) => {
             showErrorModal('Registration Failed', error.message || 'Unable to create account');
         });
 }
 
-function handleGoogleSignIn() {
-    showSuccessModal('Google Sign In', 'Simulated Google authentication. Redirecting to dashboard...');
-    currentUser = {
-        name: 'John Doe',
-        email: 'john@example.com',
-        type: 'candidate'
-    };
-    userType = 'candidate';
-    saveToLocalStorage();
-    setTimeout(() => navigateTo('candidate-dashboard'), 1500);
-}
+async function initCandidateDashboardPage() {
+    profileAPI
+        .getMe()
+        .then((profile) => {
+            const heading = document.querySelector('.candidate-search-copy h1');
+            if (heading && profile?.fullName) {
+                heading.textContent = `Welcome back, ${profile.fullName}`;
+            }
+        })
+        .catch(() => { });
 
-function initializeCandidateDashboard() {
+    setupCandidateDashboardControls();
     renderJobsGrid();
     renderApplications();
-    renderSavedJobs();
-    renderConversations('candidate');
+}
+
+function setupCandidateDashboardControls() {
+    const searchJobsInput = document.getElementById('searchJobs');
+    const searchLocationInput = document.getElementById('searchLocation');
+    const searchJobsButton = document.querySelector('.candidate-search-form .search-btn');
+
+    const runSearch = () => {
+        const q = searchJobsInput?.value.trim();
+        const keyword = searchLocationInput?.value.trim();
+        window.jobFilters = {};
+        if (q) window.jobFilters.q = q;
+        if (keyword) window.jobFilters.keyword = keyword;
+        if (window.jobFilters.workMode) {
+            /* keep modal filter */
+        }
+        renderJobsGrid();
+    };
+
+    searchJobsInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') runSearch();
+    });
+    searchLocationInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') runSearch();
+    });
+    searchJobsButton?.addEventListener('click', runSearch);
+
+    const jobFilterModal = document.getElementById('jobFilterModal');
+    const openJobFilterBtn = document.getElementById('openJobFilterBtn');
+    const closeJobFilterModal = document.getElementById('closeJobFilterModal');
+    const applyJobFiltersBtn = document.getElementById('applyJobFilters');
+    const clearJobFiltersBtn = document.getElementById('clearJobFilters');
+
+    const openJobFilter = () => {
+        jobFilterModal?.classList.add('active');
+        jobFilterModal?.setAttribute('aria-hidden', 'false');
+    };
+    const closeJobFilter = () => {
+        jobFilterModal?.classList.remove('active');
+        jobFilterModal?.setAttribute('aria-hidden', 'true');
+    };
+
+    openJobFilterBtn?.addEventListener('click', openJobFilter);
+    closeJobFilterModal?.addEventListener('click', closeJobFilter);
+    jobFilterModal?.addEventListener('click', (e) => {
+        if (e.target === jobFilterModal) closeJobFilter();
+    });
+
+    applyJobFiltersBtn?.addEventListener('click', () => {
+        window.jobFilters = window.jobFilters || {};
+        const location = document.getElementById('filterLocation')?.value.trim();
+        const workMode = document.getElementById('filterWorkMode')?.value;
+        if (location) window.jobFilters.keyword = location;
+        if (workMode) window.jobFilters.workMode = workMode;
+        closeJobFilter();
+        renderJobsGrid();
+    });
+
+    clearJobFiltersBtn?.addEventListener('click', () => {
+        window.jobFilters = null;
+        const loc = document.getElementById('filterLocation');
+        const mode = document.getElementById('filterWorkMode');
+        if (loc) loc.value = '';
+        if (mode) mode.value = '';
+        if (searchJobsInput) searchJobsInput.value = '';
+        if (searchLocationInput) searchLocationInput.value = '';
+        closeJobFilter();
+        renderJobsGrid();
+    });
+
+    setupApplyModal();
+}
+
+function setupApplyModal() {
+    const applyModal = document.getElementById('applyModal');
+    const confirmApplyBtn = document.getElementById('confirmApplyBtn');
+    const closeApplyModalBtn = document.getElementById('closeApplyModal');
+    const cancelApplyBtn = document.getElementById('cancelApplyBtn');
+
+    const closeApplyModal = () => {
+        applyModal?.classList.remove('active');
+        applyModal?.setAttribute('aria-hidden', 'true');
+        activeApplyJobId = null;
+    };
+
+    closeApplyModalBtn?.addEventListener('click', closeApplyModal);
+    cancelApplyBtn?.addEventListener('click', closeApplyModal);
+    applyModal?.addEventListener('click', (e) => {
+        if (e.target === applyModal) closeApplyModal();
+    });
+
+    confirmApplyBtn?.addEventListener('click', () => {
+        if (!activeApplyJobId) return;
+
+        confirmApplyBtn.disabled = true;
+        applicationsAPI
+            .apply(activeApplyJobId)
+            .then(() => {
+                showToast('Application submitted successfully!');
+                closeApplyModal();
+                renderApplications();
+            })
+            .catch((err) => {
+                showErrorModal('Application Failed', err.message || 'Could not submit application');
+            })
+            .finally(() => {
+                confirmApplyBtn.disabled = false;
+            });
+    });
+}
+
+function openApplyModalForJob(job) {
+    const applyModal = document.getElementById('applyModal');
+    if (!applyModal || !job) return;
+
+    activeApplyJobId = job.id;
+    document.getElementById('applyModalTitle').textContent = job.title || 'Apply to Job';
+    document.getElementById('applyModalSubtitle').textContent =
+        'Review the role details and submit your application.';
+    document.getElementById('applyModalCompany').textContent = `Company: ${job.companyName || job.companyId || '—'}`;
+    document.getElementById('applyModalLocation').textContent = `Location: ${job.locationName || 'Not listed'}`;
+    document.getElementById('applyModalWorkMode').textContent = `Work mode: ${job.workMode || 'Not listed'}`;
+    document.getElementById('applyModalExperience').textContent = `Experience: ${job.yearsOfExperience ?? 0} years`;
+    document.getElementById('applyModalSummary').textContent = job.description || '';
+
+    applyModal.classList.add('active');
+    applyModal.setAttribute('aria-hidden', 'false');
+}
+
+function buildJobSearchParams() {
+    const params = { ...(window.jobFilters || {}) };
+    const q = document.getElementById('searchJobs')?.value.trim();
+    const keyword = document.getElementById('searchLocation')?.value.trim();
+    if (q) params.q = q;
+    if (keyword) params.keyword = keyword;
+    return params;
+}
+
+function buildEmployerCandidateSearchParams() {
+    const params = { ...(window.candidateFilters || {}) };
+    const q = document.getElementById('searchCandidates')?.value.trim();
+    const skills = document.getElementById('searchSkills')?.value.trim();
+    if (q) params.q = q;
+    if (skills) params.skills = skills;
+    return params;
 }
 
 function renderJobsGrid() {
-    const grid = document.getElementById('jobsGrid');
+    const grid =
+        document.getElementById('jobsGrid') ||
+        document.getElementById('candidateJobList');
     if (!grid) return;
-    grid.innerHTML = '<p>Loading jobs...</p>';
-    const filters = window.jobFilters || null;
-    const fetcher = filters ? jobsAPI.search(filters) : jobsAPI.getRecommendations();
+
+    grid.innerHTML = '<p style="text-align:center;color:var(--gray-600)">Loading jobs...</p>';
+
+    const params = buildJobSearchParams();
+    const hasFilters = Object.keys(params).length > 0;
+    const fetcher = hasFilters ? jobsAPI.search(params) : jobsAPI.getRecommendations();
 
     fetcher
-        .then(jobs => {
-            if (!jobs || jobs.length === 0) {
-                grid.innerHTML = '<p style="text-align:center; color:var(--gray-600)">No jobs available.</p>';
+        .then((jobs) => {
+            const list = normalizeList(jobs);
+            if (list.length === 0) {
+                grid.innerHTML =
+                    '<p style="text-align:center;color:var(--gray-600)">No jobs available.</p>';
                 return;
             }
 
             const membership = getMembershipStatus();
-            const visibleJobs = membership === 'member' ? jobs : jobs.slice(0, 10);
+            const visibleJobs = membership === 'member' ? list : list.slice(0, 10);
 
-            grid.innerHTML = visibleJobs.map(job => `
-                <div class="job-card">
-                    <div class="job-card-header">
-                        <h3>${job.title || 'Untitled'}</h3>
-                        <button class="save-btn" onclick="toggleSaveJob('${job.id}')" title="Save job">💾</button>
-                    </div>
-                    <p class="job-company">${job.companyName || job.companyId || 'Company'} • ${job.locationName || job.workMode || ''}</p>
-                    <p class="job-salary">${job.salary || ''}</p>
-                    <div class="job-tags">
-                        ${(job.requiredSkills || []).slice(0, 3).map(s => `<span class="tag">${s}</span>`).join('')}
-                    </div>
-                    <button class="btn-primary-small" onclick="viewJobDetail('${job.id}')">View Job</button>
+            grid.innerHTML = visibleJobs
+                .map(
+                    (job) => `
+                <div class="candidate-job-card" data-job-id="${job.id}" role="button" tabindex="0">
+                    <h4>${escapeHtml(job.title || 'Untitled')}</h4>
+                    <p>${escapeHtml(job.companyName || job.companyId || 'Company')} · ${escapeHtml(job.locationName || job.workMode || '')}</p>
+                    <p class="apply-hint">${escapeHtml((job.requiredSkills || []).slice(0, 3).join(', '))}</p>
+                    <button type="button" class="btn-primary-small apply-job-btn" data-job-id="${job.id}">Apply</button>
                 </div>
-            `).join('');
+            `
+                )
+                .join('');
+
+            grid.querySelectorAll('.candidate-job-card, .apply-job-btn').forEach((el) => {
+                const jobId = el.dataset.jobId;
+                const job = visibleJobs.find((j) => j.id === jobId);
+                const open = () => openApplyModalForJob(job);
+                el.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('apply-job-btn')) {
+                        e.stopPropagation();
+                    }
+                    open();
+                });
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        open();
+                    }
+                });
+            });
         })
-        .catch(err => {
+        .catch((err) => {
             console.error('Failed to load jobs:', err);
-            grid.innerHTML = '<p style="text-align:center; color:var(--gray-600)">Unable to load jobs.</p>';
+            grid.innerHTML =
+                '<p style="text-align:center;color:var(--gray-600)">Unable to load jobs. Is the API running at localhost:8000?</p>';
         });
+}
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 }
 
 function renderApplications() {
-    const container = document.getElementById('applicationsContainer');
+    const container =
+        document.getElementById('applicationsContainer') ||
+        document.getElementById('applicationsList');
     if (!container) return;
-    container.innerHTML = '<p>Loading applications...</p>';
-    applicationsAPI.getForCandidate()
-        .then(list => {
-            if (!list || list.length === 0) {
-                container.innerHTML = '<p style="text-align:center; color:var(--gray-600)">No applications found.</p>';
+
+    container.innerHTML = '<p style="text-align:center;color:var(--gray-600)">Loading applications...</p>';
+
+    applicationsAPI
+        .getForCandidate()
+        .then((list) => {
+            const apps = normalizeList(list);
+            if (apps.length === 0) {
+                container.innerHTML = '<div class="empty-state-inline">No applications yet.</div>';
                 return;
             }
 
-            container.innerHTML = list.map(app => `
-                <div class="application-item">
+            container.innerHTML = apps
+                .map(
+                    (app) => `
+                <div class="application-item application-item-candidate" data-application-id="${app.id}">
                     <div class="app-header">
-                        <h4>${app.job?.title || app.jobTitle || 'Job'}</h4>
+                        <h4>${escapeHtml(app.job?.title || app.jobTitle || 'Job')}</h4>
                         <span class="app-status status-${app.status}">${capitalizeStatus(app.status)}</span>
                     </div>
-                    <p class="app-company">${app.job?.companyName || app.company || ''}</p>
-                    <p class="app-date">Applied ${new Date(app.createdAt || app.date || Date.now()).toLocaleDateString()}</p>
+                    <p class="app-company">${escapeHtml(app.job?.companyName || app.company || '')}</p>
+                    <p class="app-date">Applied ${new Date(app.createdAt || Date.now()).toLocaleDateString()}</p>
+                    ${app.status === 'pending'
+                            ? `<button type="button" class="btn-grey btn-small withdraw-app-btn" data-application-id="${app.id}">Withdraw</button>`
+                            : ''
+                        }
                 </div>
-            `).join('');
+            `
+                )
+                .join('');
+
+            container.querySelectorAll('.withdraw-app-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const applicationId = btn.dataset.applicationId;
+                    if (!applicationId || !confirm('Withdraw this application?')) return;
+                    applicationsAPI
+                        .updateStatus(applicationId, 'withdrawn')
+                        .then(() => {
+                            showToast('Application withdrawn.');
+                            renderApplications();
+                        })
+                        .catch((err) => showErrorModal('Withdraw Failed', err.message));
+                });
+            });
         })
-        .catch(err => {
+        .catch((err) => {
             console.error('Error loading applications:', err);
-            container.innerHTML = '<p style="text-align:center; color:var(--gray-600)">Unable to load applications.</p>';
+            container.innerHTML =
+                '<p style="text-align:center;color:var(--gray-600)">Unable to load applications.</p>';
         });
 }
 
-function renderSavedJobs() {
-    const grid = document.getElementById('savedJobsGrid');
-    if (!grid) return;
-    if (savedJobs.length === 0) {
-        grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; padding: 2rem; color: var(--gray-500);">No saved jobs yet.</p>';
-        return;
-    }
-
-    Promise.all(savedJobs.map(id => jobsAPI.getById(id).catch(() => null)))
-        .then(results => {
-            const jobs = results.filter(Boolean);
-            if (jobs.length === 0) {
-                grid.innerHTML = '<p style="text-align:center; color:var(--gray-600)">No saved jobs available.</p>';
-                return;
+async function initEmployerDashboardPage() {
+    ensureApplicantsModal();
+    profileAPI
+        .getMe()
+        .then((profile) => {
+            const heading = document.querySelector('.candidate-search-copy h1');
+            if (heading && profile?.companyName) {
+                heading.textContent = `Welcome back, ${profile.companyName}`;
             }
-
-            grid.innerHTML = jobs.map(job => `
-                <div class="job-card">
-                    <div class="job-card-header">
-                        <h3>${job.title || 'Untitled'}</h3>
-                        <button class="save-btn" onclick="toggleSaveJob('${job.id}')" title="Remove from saved">💾</button>
-                    </div>
-                    <p class="job-company">${job.companyName || job.companyId || ''} • ${job.locationName || ''}</p>
-                    <div class="job-tags">${(job.requiredSkills || []).slice(0, 3).map(s => `<span class="tag">${s}</span>`).join('')}</div>
-                    <button class="btn-primary-small" onclick="viewJobDetail('${job.id}')">View Job</button>
-                </div>
-            `).join('');
         })
-        .catch(err => {
-            console.error('Error loading saved jobs:', err);
-            grid.innerHTML = '<p style="text-align:center; color:var(--gray-600)">Unable to load saved jobs.</p>';
-        });
-}
+        .catch(() => { });
 
-function toggleSaveJob(jobId) {
-    if (savedJobs.includes(jobId)) {
-        savedJobs = savedJobs.filter(id => id !== jobId);
-    } else {
-        savedJobs.push(jobId);
-    }
-    saveToLocalStorage();
-    renderJobsGrid();
-    renderSavedJobs();
-    showToast('Job saved successfully!');
-}
-
-function filterJobs() {
-    renderJobsGrid();
-}
-
-function viewJobDetail(jobId) {
-    currentJobId = jobId;
-    navigateTo('job-detail');
-}
-
-function initializeJobDetail() {
-    if (!currentJobId) return;
-    const header = document.getElementById('jobDetailHeader');
-    header.innerHTML = '<p>Loading job...</p>';
-
-    jobsAPI.getById(currentJobId)
-        .then(job => {
-            if (!job) {
-                header.innerHTML = '<p>Job not found.</p>';
-                return;
-            }
-
-            header.innerHTML = `<h1>${job.title || 'Untitled'}</h1><p>${job.companyName || job.companyId || ''} • ${job.locationName || ''}</p>`;
-
-            document.getElementById('jobDescription').textContent = job.description || '';
-            const req = document.getElementById('jobRequirements');
-            if (job.requirements) {
-                req.innerHTML = `<ul>${job.requirements.split('.').filter(r => r.trim()).map(r => `<li>${r.trim()}.</li>`).join('')}</ul>`;
-            } else {
-                req.innerHTML = '';
-            }
-
-            document.getElementById('jobType').textContent = capitalizeFirstLetter(job.workMode || '');
-            document.getElementById('jobLocation').textContent = job.locationName || '';
-            document.getElementById('jobSalary').textContent = job.salary || '';
-            document.getElementById('jobPosted').textContent = job.createdAt ? new Date(job.createdAt).toLocaleDateString() : '';
-
-            document.getElementById('companyName').textContent = job.companyName || job.companyId || '';
-            document.getElementById('companyLogo').textContent = (job.companyName || '').charAt(0) || '';
-
-            document.getElementById('jobSkills').innerHTML = (job.requiredSkills || []).map(skill => `<span class="tag">${skill}</span>`).join('');
-        })
-        .catch(err => {
-            console.error('Failed to load job detail:', err);
-            header.innerHTML = '<p>Unable to load job details.</p>';
-        });
-}
-
-function applyForJob() {
-    openModal('applicationModal');
-}
-
-function handleJobApplication(e) {
-    e.preventDefault();
-    closeModal('applicationModal');
-    showSuccessModal('Application Submitted!', 'Your application has been sent successfully. The employer will review it shortly.');
-    setTimeout(() => {
-        navigateTo('candidate-dashboard');
-        switchCandidateSection('applications');
-    }, 1500);
-}
-
-function saveJob(btn) {
-    if (currentJobId) {
-        toggleSaveJob(currentJobId);
-    }
-}
-
-function initializeEmployerDashboard() {
+    setupEmployerDashboardControls();
     renderCandidatesGrid();
-    renderConversations('employer');
+    renderEmployerJobListings();
 }
 
-function renderCandidatesGrid() {
-    const grid = document.getElementById('candidatesGrid') || document.getElementById('employerCandidateList');
-    const cards = Array.from(document.querySelectorAll('.employer-candidate-card'));
-    const filters = window.candidateFilters || null;
+function setupEmployerDashboardControls() {
+    const searchCandidatesInput = document.getElementById('searchCandidates');
+    const searchLocationEmpInput = document.getElementById('searchLocationEmp');
+    const searchSkillsInput = document.getElementById('searchSkills');
+    const searchCandidatesBtn = document.querySelector('.candidate-search-form .search-btn');
 
-    if (cards.length > 0) {
-        cards.forEach(card => {
-            let visible = true;
-            if (filters) {
-                if (filters.location && !(card.dataset.location || '').toLowerCase().includes(filters.location)) visible = false;
-                if (filters.skills && filters.skills.length > 0) {
-                    const cardSkills = (card.dataset.skills || '').toLowerCase();
-                    if (!filters.skills.every(s => cardSkills.includes(s))) visible = false;
-                }
-            }
-            card.style.display = visible ? '' : 'none';
-        });
+    const runSearch = () => {
+        window.candidateFilters = buildEmployerCandidateSearchParams();
+        window._candidateLocationFilter = searchLocationEmpInput?.value.trim().toLowerCase() || '';
+        renderCandidatesGrid();
+    };
 
-        const countElem = document.getElementById('searchResultsCountEmp');
-        if (countElem) {
-            const visibleCount = cards.filter(c => c.style.display !== 'none').length;
-            countElem.textContent = `${visibleCount} candidate${visibleCount === 1 ? '' : 's'} shown`;
-        }
+    searchCandidatesInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') runSearch();
+    });
+    searchLocationEmpInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') runSearch();
+    });
+    searchSkillsInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') runSearch();
+    });
+    searchCandidatesBtn?.addEventListener('click', runSearch);
 
-        return;
-    }
+    const candidateFilterModal = document.getElementById('candidateFilterModal');
+    const openCandidateFilterBtn = document.getElementById('openCandidateFilterBtn');
+    const closeCandidateFilterModalBtn = document.getElementById('closeCandidateFilterModal');
+    const applyCandidateFiltersBtn = document.getElementById('applyCandidateFilters');
+    const clearCandidateFiltersBtn = document.getElementById('clearCandidateFilters');
 
-    if (!grid) return;
-    grid.innerHTML = '<p style="text-align:center; color:var(--gray-600)">Candidate list will load from the API when available.</p>';
-}
+    const openCandidateFilter = () => {
+        candidateFilterModal?.classList.add('active');
+        candidateFilterModal?.setAttribute('aria-hidden', 'false');
+    };
+    const closeCandidateFilter = () => {
+        candidateFilterModal?.classList.remove('active');
+        candidateFilterModal?.setAttribute('aria-hidden', 'true');
+    };
 
-function filterCandidates() {
-    renderCandidatesGrid();
-}
+    openCandidateFilterBtn?.addEventListener('click', openCandidateFilter);
+    closeCandidateFilterModalBtn?.addEventListener('click', closeCandidateFilter);
+    candidateFilterModal?.addEventListener('click', (e) => {
+        if (e.target === candidateFilterModal) closeCandidateFilter();
+    });
 
-function viewCandidateProfile(candidateId) {
-    showToast('Loading candidate profile...');
-}
+    applyCandidateFiltersBtn?.addEventListener('click', () => {
+        window.candidateFilters = window.candidateFilters || {};
+        const skillsRaw = document.getElementById('candidateFilterSkills')?.value.trim();
+        if (skillsRaw) window.candidateFilters.skills = skillsRaw;
+        window._candidateLocationFilter =
+            document.getElementById('candidateFilterLocation')?.value.trim().toLowerCase() || '';
+        closeCandidateFilter();
+        renderCandidatesGrid();
+    });
 
-function messageCandidates(candidateId) {
-    startConversation('Candidate');
-}
-
-function handlePostJob(e) {
-    e.preventDefault();
-    showSuccessModal('Job Posted!', 'Your job listing has been published and is now visible to candidates.');
-    setTimeout(() => {
-        navigateTo('employer-dashboard');
-        switchEmployerSection('jobs');
-    }, 1500);
-}
-
-function renderConversations(userType) {
-    const container = userType === 'candidate' ?
-        document.getElementById('conversationsList') :
-        document.getElementById('employerConversationsList');
-
-    if (!container) return;
-    container.innerHTML = '<p style="text-align:center; color:var(--gray-600)">No conversations to display.</p>';
-}
-
-function selectConversation(userType, convId, convName) {
-    currentConversation = convId;
-
-    const chatTitle = userType === 'candidate' ?
-        document.getElementById('chatTitle') :
-        document.getElementById('employerChatTitle');
-    const chatMessages = userType === 'candidate' ?
-        document.getElementById('chatMessages') :
-        document.getElementById('employerChatMessages');
-    const chatInput = userType === 'candidate' ?
-        document.getElementById('chatInputArea') :
-        document.getElementById('employerChatInputArea');
-
-    chatTitle.textContent = convName;
-    chatInput.style.display = 'flex';
-    chatMessages.innerHTML = '<p style="text-align:center; color:var(--gray-600)">Messages will load from the API.</p>';
-
-    document.querySelectorAll('.conversation-item').forEach(item => {
-        item.classList.remove('active');
+    clearCandidateFiltersBtn?.addEventListener('click', () => {
+        window.candidateFilters = null;
+        window._candidateLocationFilter = '';
+        const loc = document.getElementById('candidateFilterLocation');
+        const skills = document.getElementById('candidateFilterSkills');
+        if (loc) loc.value = '';
+        if (skills) skills.value = '';
+        if (searchCandidatesInput) searchCandidatesInput.value = '';
+        if (searchLocationEmpInput) searchLocationEmpInput.value = '';
+        if (searchSkillsInput) searchSkillsInput.value = '';
+        closeCandidateFilter();
+        renderCandidatesGrid();
     });
 }
 
-function sendMessage() {
-    const input = document.getElementById('messageInput');
-    const text = input.value.trim();
-    if (!text) return;
+function ensureApplicantsModal() {
+    if (document.getElementById('applicantsModal')) return;
 
-    const chatMessages = document.getElementById('chatMessages');
-    const message = document.createElement('div');
-    message.className = 'message sent';
-    message.innerHTML = `<div class="message-content">${text}</div>`;
-    chatMessages.appendChild(message);
+    const modal = document.createElement('div');
+    modal.id = 'applicantsModal';
+    modal.className = 'modal';
+    modal.setAttribute('aria-hidden', 'true');
+    modal.innerHTML = `
+        <div class="modal-content" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <h2 id="applicantsModalTitle">Applicants</h2>
+                <button type="button" class="modal-close" id="closeApplicantsModal">&times;</button>
+            </div>
+            <div id="applicantsModalBody"></div>
+        </div>
+    `;
 
-    input.value = '';
-    chatMessages.scrollTop = chatMessages.scrollHeight;
+    document.body.appendChild(modal);
+    document.getElementById('closeApplicantsModal')?.addEventListener('click', closeApplicantsModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeApplicantsModal();
+    });
 }
 
-function sendEmployerMessage() {
-    const input = document.getElementById('employerMessageInput');
-    const text = input.value.trim();
-    if (!text) return;
-
-    const chatMessages = document.getElementById('employerChatMessages');
-    const message = document.createElement('div');
-    message.className = 'message sent';
-    message.innerHTML = `<div class="message-content">${text}</div>`;
-    chatMessages.appendChild(message);
-
-    input.value = '';
-    chatMessages.scrollTop = chatMessages.scrollHeight;
+function closeApplicantsModal() {
+    const modal = document.getElementById('applicantsModal');
+    modal?.classList.remove('active');
+    modal?.setAttribute('aria-hidden', 'true');
 }
 
-function startConversation(name) {
-    currentConversation = 1;
-    switchEmployerSection('messages');
-    setTimeout(() => selectConversation('employer', currentConversation, name), 100);
+function openApplicantsModal(jobId, jobTitle) {
+    const modal = document.getElementById('applicantsModal');
+    const body = document.getElementById('applicantsModalBody');
+    const title = document.getElementById('applicantsModalTitle');
+    if (!modal || !body) return;
+
+    title.textContent = `Applicants — ${jobTitle || 'Job'}`;
+    body.innerHTML = '<p>Loading applicants...</p>';
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+
+    applicationsAPI
+        .getForJob(jobId)
+        .then((apps) => {
+            const list = normalizeList(apps);
+            if (list.length === 0) {
+                body.innerHTML = '<p class="empty-state-inline">No applications yet.</p>';
+                return;
+            }
+
+            body.innerHTML = list
+                .map((row) => {
+                    const candidate = row.candidate || {};
+                    const appId = row.id;
+                    const status = row.status || 'pending';
+                    return `
+                <div class="application-item" style="margin-bottom:1rem">
+                    <strong>${escapeHtml(candidate.fullName || 'Candidate')}</strong>
+                    <p>${escapeHtml((candidate.skills || []).slice(0, 5).join(', '))}</p>
+                    <p>Status: ${escapeHtml(capitalizeStatus(status))}</p>
+                    ${status === 'pending'
+                            ? `<div class="form-row">
+                        <button type="button" class="btn-accent btn-small app-status-btn" data-app-id="${appId}" data-status="accepted">Accept</button>
+                        <button type="button" class="btn-danger btn-small app-status-btn" data-app-id="${appId}" data-status="rejected">Reject</button>
+                       </div>`
+                            : ''
+                        }
+                </div>`;
+                })
+                .join('');
+
+            body.querySelectorAll('.app-status-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const applicationId = btn.dataset.appId;
+                    const status = btn.dataset.status;
+                    applicationsAPI
+                        .updateStatus(applicationId, status)
+                        .then(() => {
+                            showToast(`Application ${status}.`);
+                            openApplicantsModal(jobId, jobTitle);
+                        })
+                        .catch((err) => showErrorModal('Update Failed', err.message));
+                });
+            });
+        })
+        .catch((err) => {
+            body.innerHTML = `<p>${escapeHtml(err.message)}</p>`;
+        });
+}
+
+function renderEmployerJobListings() {
+    const container = document.getElementById('employerJobList');
+    if (!container) return;
+
+    container.innerHTML = '<p class="empty-state-inline">Loading listings...</p>';
+
+    jobsAPI
+        .search()
+        .then((jobs) => {
+            const list = normalizeList(jobs);
+            if (list.length === 0) {
+                container.innerHTML = '<p class="empty-state-inline">No listings yet.</p>';
+                window._employerPrimaryJobId = null;
+                return;
+            }
+
+            window._employerPrimaryJobId = list[0].id;
+            container.innerHTML = list
+                .map(
+                    (job) => `
+                <div class="application-item" data-job-id="${job.id}">
+                    <strong>${escapeHtml(job.title || 'Untitled')}</strong>
+                    <p>${escapeHtml(job.workMode || '')} ${job.locationName ? "·" : ""} ${escapeHtml(job.locationName || '')}</p>
+                    <div class="form-row">
+                        <button type="button" class="btn-grey btn-small select-job-btn" data-job-id="${job.id}">Show matches</button>
+                        <button type="button" class="btn-accent btn-small view-applicants-btn" data-job-id="${job.id}" data-job-title="${escapeHtml(job.title || '')}">Applicants</button>
+                        <button type="button" class="btn-danger btn-small delete-job-btn" data-job-id="${job.id}">Delete</button>
+                    </div>
+                </div>
+            `
+                )
+                .join('');
+
+            container.querySelectorAll('.view-applicants-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    openApplicantsModal(btn.dataset.jobId, btn.dataset.jobTitle);
+                });
+            });
+
+            container.querySelectorAll('.select-job-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    window._employerPrimaryJobId = btn.dataset.jobId;
+                    showToast('Showing candidate matches for this job.');
+                    renderCandidatesGrid();
+                });
+            });
+
+            container.querySelectorAll('.delete-job-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const jobId = btn.dataset.jobId;
+                    if (!jobId || !confirm('Deactivate this job listing?')) return;
+                    jobsAPI
+                        .delete(jobId)
+                        .then(() => {
+                            showToast('Job deactivated.');
+                            renderEmployerJobListings();
+                        })
+                        .catch((err) => showErrorModal('Delete Failed', err.message));
+                });
+            });
+
+            renderCandidatesGrid();
+        })
+        .catch(() => {
+            container.innerHTML = '<p class="empty-state-inline">Unable to load job listings.</p>';
+        });
+}
+
+function renderCandidatesGrid() {
+    const grid =
+        document.getElementById('candidatesGrid') ||
+        document.getElementById('employerCandidateList');
+    if (!grid) return;
+
+    grid.innerHTML = '<p style="text-align:center;color:var(--gray-600)">Loading candidates...</p>';
+
+    const params = buildEmployerCandidateSearchParams();
+    const useRecommendations =
+        window._employerPrimaryJobId && !params.q && !params.skills && !params.minExperience && !params.education;
+    const fetcher = useRecommendations
+        ? candidatesAPI.getRecommendations(window._employerPrimaryJobId)
+        : candidatesAPI.search(params);
+
+    fetcher
+        .then((candidates) => {
+            let list = normalizeList(candidates);
+            const locFilter = window._candidateLocationFilter;
+            if (locFilter) {
+                list = list.filter((c) =>
+                    (c.locationName || '').toLowerCase().includes(locFilter)
+                );
+            }
+
+            if (list.length === 0) {
+                grid.innerHTML =
+                    '<p style="text-align:center;color:var(--gray-600)">No candidates matched your search.</p>';
+                return;
+            }
+
+            grid.innerHTML = list
+                .map(
+                    (c) => `
+                <div class="employer-candidate-card" data-name="${escapeHtml(c.fullName || '')}" data-skills="${escapeHtml((c.skills || []).join(','))}" data-location="${escapeHtml(c.locationName || '')}">
+                    <h4>${escapeHtml(c.fullName || 'Candidate')}</h4>
+                    <p>${escapeHtml(c.education || '')} · ${escapeHtml(String(c.yearsOfExperience ?? 0))} yrs</p>
+                    <p>${escapeHtml((c.skills || []).slice(0, 5).join(', '))}</p>
+                    <p>${escapeHtml(c.locationName || '')}</p>
+                </div>
+            `
+                )
+                .join('');
+        })
+        .catch((err) => {
+            console.error('Failed to load candidates:', err);
+            grid.innerHTML =
+                '<p style="text-align:center;color:var(--gray-600)">Unable to load candidates.</p>';
+        });
+}
+
+function setupCreateJobTitleSearch() {
+    const titleInput = document.getElementById('job-title');
+    const standardIdInput = document.getElementById('job-standard-title-id');
+    if (!titleInput) return;
+
+    let datalist = document.getElementById('job-title-suggestions');
+    if (!datalist) {
+        datalist = document.createElement('datalist');
+        datalist.id = 'job-title-suggestions';
+        titleInput.setAttribute('list', 'job-title-suggestions');
+        titleInput.parentElement?.appendChild(datalist);
+    }
+
+    let debounceTimer;
+    titleInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const q = titleInput.value.trim();
+        if (q.length < 2) {
+            datalist.innerHTML = '';
+            return;
+        }
+        debounceTimer = setTimeout(() => {
+            titlesAPI
+                .search(q)
+                .then((titles) => {
+                    const list = normalizeList(titles);
+                    datalist.innerHTML = list
+                        .map(
+                            (t) =>
+                                `<option value="${escapeHtml(t.title)}" data-id="${t.id}"></option>`
+                        )
+                        .join('');
+                })
+                .catch(() => {
+                    datalist.innerHTML = '';
+                });
+        }, 300);
+    });
+
+    titleInput.addEventListener('change', () => {
+        const match = Array.from(datalist.options).find((opt) => opt.value === titleInput.value);
+        if (match && standardIdInput && match.dataset.id) {
+            standardIdInput.value = match.dataset.id;
+        }
+    });
+}
+
+async function initCreateJobPage() {
+    const form = document.getElementById('createJobForm');
+    setupCreateJobTitleSearch();
+    const cancelConfirmModal = document.getElementById('cancelConfirmModal');
+    const cancelCreateJobBtn = document.getElementById('cancelCreateJob');
+    const confirmCancelLeaveBtn = document.getElementById('confirmCancelLeave');
+    const keepEditingBtn = document.getElementById('keepEditingBtn');
+    const cancelModalCloseBtn = document.getElementById('cancelModalCloseBtn');
+
+    const collectJobPayload = () => {
+        const title = document.getElementById('job-title').value.trim();
+        const standardTitleIdRaw = document.getElementById('job-standard-title-id').value.trim();
+        const description = document.getElementById('job-description').value.trim();
+        const requiredEducation = document.getElementById('job-education').value;
+        const workMode = document.getElementById('job-work-mode').value;
+        const yearsOfExperienceRaw = document.getElementById('job-experience').value.trim();
+        const requiredSkillsRaw = document.getElementById('job-skills').value;
+        const locationName = document.getElementById('job-location-name').value.trim();
+        const latitudeRaw = document.getElementById('job-latitude').value.trim();
+        const longitudeRaw = document.getElementById('job-longitude').value.trim();
+
+        const payload = { title, description, requiredEducation, workMode };
+
+        if (standardTitleIdRaw !== '') {
+            payload.standardTitleId = parseInt(standardTitleIdRaw, 10);
+        }
+
+        payload.requiredSkills = requiredSkillsRaw
+            .split(',')
+            .map((skill) => skill.trim())
+            .filter(Boolean);
+
+        if (yearsOfExperienceRaw !== '') {
+            payload.yearsOfExperience = parseInt(yearsOfExperienceRaw, 10);
+        }
+        if (locationName !== '') payload.locationName = locationName;
+        if (latitudeRaw !== '') payload.latitude = parseFloat(latitudeRaw);
+        if (longitudeRaw !== '') payload.longitude = parseFloat(longitudeRaw);
+
+        return payload;
+    };
+
+    form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+            await jobsAPI.create(collectJobPayload());
+            showToast('Job created successfully.');
+            window.location.href = PAGE_HREF['employer-dashboard'];
+        } catch (error) {
+            showErrorModal('Unable to create job', error.message);
+        }
+    });
+
+    const openCancelConfirmModal = () => {
+        cancelConfirmModal?.classList.add('active');
+        cancelConfirmModal?.setAttribute('aria-hidden', 'false');
+    };
+    const closeCancelConfirmModal = () => {
+        cancelConfirmModal?.classList.remove('active');
+        cancelConfirmModal?.setAttribute('aria-hidden', 'true');
+    };
+
+    cancelCreateJobBtn?.addEventListener('click', openCancelConfirmModal);
+    keepEditingBtn?.addEventListener('click', closeCancelConfirmModal);
+    cancelModalCloseBtn?.addEventListener('click', closeCancelConfirmModal);
+    confirmCancelLeaveBtn?.addEventListener('click', () => {
+        window.location.href = PAGE_HREF['employer-dashboard'];
+    });
+    cancelConfirmModal?.addEventListener('click', (event) => {
+        if (event.target === cancelConfirmModal) closeCancelConfirmModal();
+    });
+}
+
+function setupCandidateResumeUpload() {
+    const uploadBtn = document.getElementById('uploadResumeBtn');
+    const fileInput = document.getElementById('resumeUpload');
+    const resumeUrlEl = document.getElementById('resumeFileUrl');
+    if (!uploadBtn || !fileInput) return;
+
+    uploadBtn.addEventListener('click', async () => {
+        const file = fileInput.files?.[0];
+        if (!file) {
+            showErrorModal('Resume', 'Please choose a PDF or DOCX file.');
+            return;
+        }
+        uploadBtn.disabled = true;
+        try {
+            const result = await profileAPI.uploadResume(file);
+            if (resumeUrlEl && result?.resumeFileUrl) {
+                resumeUrlEl.innerHTML = `<a href="${escapeHtml(result.resumeFileUrl)}" target="_blank" rel="noopener">View resume</a>`;
+            }
+            showToast('Resume uploaded.');
+            await loadCandidateProfileUi();
+        } catch (err) {
+            showErrorModal('Upload Failed', err.message);
+        } finally {
+            uploadBtn.disabled = false;
+        }
+    });
+}
+
+async function initCandidateProfilePage() {
+    await loadCandidateProfileUi();
+    setupProfileEditHandlers('candidate');
+    setupCandidateResumeUpload();
+}
+
+async function initEmployerProfilePage() {
+    await loadEmployerProfileUi();
+    setupProfileEditHandlers('employer');
+}
+
+async function loadCandidateProfileUi() {
+    try {
+        const profile =
+            (await profileAPI.getMe()) ||
+            JSON.parse(localStorage.getItem('candidateProfile') || '{}');
+        document.getElementById('pf-fullName').textContent = profile.fullName || '—';
+        document.getElementById('pf-email').textContent =
+            localStorage.getItem('userEmail') || currentUser?.email || '—';
+        document.getElementById('pf-phone').textContent = profile.phone || '—';
+        document.getElementById('pf-education').textContent = profile.education || '—';
+        document.getElementById('pf-yearsOfExperience').textContent =
+            profile.yearsOfExperience ?? '—';
+        document.getElementById('pf-skills').textContent = (profile.skills || []).join(', ');
+        document.getElementById('pf-locationName').textContent = profile.locationName || '—';
+        const resumeUrlEl = document.getElementById('resumeFileUrl');
+        if (resumeUrlEl) {
+            resumeUrlEl.innerHTML = profile.resumeFileUrl
+                ? `<a href="${escapeHtml(profile.resumeFileUrl)}" target="_blank" rel="noopener">View resume</a>`
+                : 'No resume uploaded';
+        }
+        updateMembershipDisplay();
+        window._candidateProfile = profile;
+    } catch {
+        showToast('Could not load profile from API');
+    }
+}
+
+async function loadEmployerProfileUi() {
+    try {
+        const profile =
+            (await profileAPI.getMe()) ||
+            JSON.parse(localStorage.getItem('employerProfile') || '{}');
+        document.getElementById('pf-companyName').textContent = profile.companyName || '—';
+        document.getElementById('pf-description').textContent = profile.description || '—';
+        document.getElementById('pf-website').textContent = profile.website || '—';
+        document.getElementById('pf-email').textContent =
+            localStorage.getItem('userEmail') || currentUser?.email || '—';
+        updateMembershipDisplay();
+        window._employerProfile = profile;
+    } catch {
+        showToast('Could not load profile from API');
+    }
+}
+
+function updateMembershipDisplay() {
+    const status = getMembershipStatus();
+    const membershipStatusEl = document.getElementById('membershipStatusDisplay');
+    if (membershipStatusEl) {
+        membershipStatusEl.textContent = status === 'member' ? 'Member ✓' : 'Free';
+        membershipStatusEl.className = `status-value ${status === 'member' ? 'status-member' : 'status-free'}`;
+    }
+}
+
+function setupProfileEditHandlers(role) {
+    document.querySelectorAll('.field-edit').forEach((btn) => {
+        btn.addEventListener('click', () => openProfileEditField(btn.dataset.field, role));
+    });
+
+    document.getElementById('closeEditFieldModal')?.addEventListener('click', closeProfileEditModal);
+    document.getElementById('cancelFieldBtn')?.addEventListener('click', closeProfileEditModal);
+
+    document.getElementById('saveFieldBtn')?.addEventListener('click', async () => {
+        const modal = document.getElementById('editFieldModal');
+        const field = modal?.dataset.field;
+        const value = document.getElementById('editFieldInput')?.value.trim();
+        if (!field) return;
+
+        try {
+            if (role === 'candidate') {
+                window._candidateProfile = window._candidateProfile || {};
+                if (field === 'skills') {
+                    window._candidateProfile.skills = value
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                } else if (field === 'yearsOfExperience') {
+                    window._candidateProfile.yearsOfExperience = parseInt(value, 10) || 0;
+                } else {
+                    window._candidateProfile[field] = value;
+                }
+                await profileAPI.updateCandidate(window._candidateProfile);
+                localStorage.setItem('candidateProfile', JSON.stringify(window._candidateProfile));
+                await loadCandidateProfileUi();
+            } else {
+                window._employerProfile = window._employerProfile || {};
+                if (field !== 'email') {
+                    window._employerProfile[field] = value;
+                }
+                await profileAPI.updateEmployer(window._employerProfile);
+                localStorage.setItem('employerProfile', JSON.stringify(window._employerProfile));
+                await loadEmployerProfileUi();
+            }
+            closeProfileEditModal();
+            showToast('Profile updated');
+        } catch (err) {
+            showErrorModal('Update Failed', err.message);
+        }
+    });
+}
+
+function openProfileEditField(field, role) {
+    const modal = document.getElementById('editFieldModal');
+    const input = document.getElementById('editFieldInput');
+    const title = document.getElementById('editFieldTitle');
+    if (!modal || !input) return;
+
+    title.textContent = `Edit ${field}`;
+    const profile =
+        role === 'candidate' ? window._candidateProfile : window._employerProfile;
+    if (field === 'skills') {
+        input.value = (profile?.skills || []).join(', ');
+    } else {
+        input.value = (profile && profile[field]) || '';
+    }
+    modal.dataset.field = field;
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+}
+
+function closeProfileEditModal() {
+    const modal = document.getElementById('editFieldModal');
+    modal?.classList.remove('active');
+    modal?.setAttribute('aria-hidden', 'true');
 }
 
 function openModal(modalId) {
@@ -805,29 +1831,15 @@ function closeModal(modalId) {
 }
 
 function showSuccessModal(title, message) {
-    const modal = document.getElementById('successModal');
-    document.getElementById('successTitle').textContent = title;
-    document.getElementById('successMessage').textContent = message;
-    modal.classList.add('active');
+    showToast(message || title);
 }
 
 function showErrorModal(title, message) {
     alert(`${title}: ${message}`);
 }
 
-function toggleNotifications() {
-    document.getElementById('notificationDropdown').classList.toggle('active');
-}
-
-function toggleProfileMenu() {
-    document.getElementById('profileMenu').classList.toggle('active');
-}
-
-function toggleMobileMenu() {
-    document.querySelector('.nav-menu').classList.toggle('active');
-}
-
 function capitalizeFirstLetter(str) {
+    if (!str) return '';
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
@@ -835,8 +1847,9 @@ function capitalizeStatus(status) {
     const statusMap = {
         pending: 'Pending',
         reviewing: 'Under Review',
-        accepted: 'Interview',
-        rejected: 'Rejected'
+        accepted: 'Accepted',
+        rejected: 'Rejected',
+        withdrawn: 'Withdrawn'
     };
     return statusMap[status] || capitalizeFirstLetter(status);
 }
@@ -864,51 +1877,15 @@ function showToast(message) {
     }, 3000);
 }
 
-function scrollToSection(sectionId) {
-    const element = document.getElementById(sectionId);
-    if (element) {
-        element.scrollIntoView({ behavior: 'smooth' });
-    }
-}
-
-function saveToLocalStorage() {
-    localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    localStorage.setItem('userType', userType);
-    localStorage.setItem('savedJobs', JSON.stringify(savedJobs));
-}
-
-function loadFromLocalStorage() {
-    const user = localStorage.getItem('currentUser');
-    const type = localStorage.getItem('userType');
-    const saved = localStorage.getItem('savedJobs');
-
-    if (user) currentUser = JSON.parse(user);
-    if (type) userType = type;
-    if (saved) savedJobs = JSON.parse(saved);
-}
-
 const style = document.createElement('style');
 style.textContent = `
     @keyframes slideUp {
-        from {
-            transform: translateY(100px);
-            opacity: 0;
-        }
-        to {
-            transform: translateY(0);
-            opacity: 1;
-        }
+        from { transform: translateY(100px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
     }
-
     @keyframes slideDown {
-        from {
-            transform: translateY(0);
-            opacity: 1;
-        }
-        to {
-            transform: translateY(100px);
-            opacity: 0;
-        }
+        from { transform: translateY(0); opacity: 1; }
+        to { transform: translateY(100px); opacity: 0; }
     }
 `;
 document.head.appendChild(style);
