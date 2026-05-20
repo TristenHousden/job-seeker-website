@@ -61,8 +61,8 @@ components:
         skills: { type: array, items: { type: string } }
         resumeFileUrl: { type: string, format: uri, readOnly: true }
         locationName: { type: string }
-        latitude: { type: number, format: float }
-        longitude: { type: number, format: float }
+        latitude: { type: number, format: float, readOnly: true }
+        longitude: { type: number, format: float, readOnly: true }
         jobSearchPreferences: { $ref: '#/components/schemas/JobSearchPreferences' }
         questionnaireResponses: { $ref: '#/components/schemas/QuestionnaireResponses' }
         updatedAt: { type: string, format: date-time, readOnly: true }

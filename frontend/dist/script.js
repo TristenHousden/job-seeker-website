@@ -861,8 +861,6 @@ function handleRegisterCandidate(e) {
         .map((s) => s.trim())
         .filter(Boolean);
     const locationName = document.getElementById('candidate-location').value;
-    const latitude = parseFloat(document.getElementById('candidate-latitude').value);
-    const longitude = parseFloat(document.getElementById('candidate-longitude').value);
 
     if (password !== confirmPassword) {
         showErrorModal('Registration Failed', 'Passwords do not match. Please type the same password twice.');
@@ -887,9 +885,7 @@ function handleRegisterCandidate(e) {
                 major,
                 yearsOfExperience,
                 skills,
-                locationName,
-                latitude,
-                longitude
+                locationName
             });
         })
         .then(() => {
