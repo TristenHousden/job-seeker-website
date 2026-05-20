@@ -1,20 +1,24 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Employer Dashboard - Intelligent Talent Matching Platform</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body class="employer-theme employer-bg">
     <nav class="navbar navbar-light">
         <div class="navbar-container">
             <div class="navbar-logo">
-                <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
+                <img src="Header.png" alt="Website Home"
+                    style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
             <ul class="nav-menu">
                 <li><a href="#" data-nav="create-job" data-nav-role="employer" class="btn-accent">+ Create Job</a></li>
-                <li><a href="#" data-nav="employer-profile" data-nav-role="employer" class="btn-accent membership-btn">Update Profile</a></li>
+                <li><a href="#" data-nav="employer-profile" data-nav-role="employer"
+                        class="btn-accent membership-btn">Update Profile</a></li>
                 <li><a href="#" data-logout class="btn-text">Sign Out</a></li>
             </ul>
         </div>
@@ -32,9 +36,10 @@
                     <input type="search" id="searchCandidates" class="search-input" placeholder="Name, skills, or role">
                     <input type="search" id="searchLocationEmp" class="search-input" placeholder="Location">
                     <input type="search" id="searchSkills" class="search-input" placeholder="Skills (comma separated)">
-                    <button type="button" class="search-btn" aria-label="Search candidates">ðŸ”Ž</button>
+                    <button type="button" class="search-btn" aria-label="Search candidates">&#x1F50E;</button>
                     <button type="button" id="openCandidateFilterBtn" class="filter-btn" aria-label="Filter candidates">
-                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
+                            focusable="false">
                             <path fill="currentColor" d="M3 5h18l-7 7v6l-4-2v-4L3 5z" />
                         </svg>
                     </button>
@@ -59,7 +64,8 @@
             <div class="section-header">
                 <h1>Job Listings</h1>
                 <p>Manage your active job listings and view applicant counts.</p>
-                <a href="#" data-nav="create-job" data-nav-role="employer" class="btn-accent membership-btn">Create Job</a>
+                <a href="#" data-nav="create-job" data-nav-role="employer" class="btn-accent membership-btn">Create
+                    Job</a>
             </div>
             <div class="dashboard-section-card">
                 <h3>Your Listings</h3>
@@ -91,4 +97,5 @@
 
     <script src="script.js"></script>
 </body>
+
 </html>

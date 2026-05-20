@@ -77,6 +77,7 @@ body {
     from {
         opacity: 0;
     }
+
     to {
         opacity: 1;
     }
@@ -329,7 +330,7 @@ button {
 
 .membership-expiry .expiry-date {
     display: inline-block;
-    background: linear-gradient(90deg, rgba(37,99,235,0.1), rgba(37,99,235,0.03));
+    background: linear-gradient(90deg, rgba(37, 99, 235, 0.1), rgba(37, 99, 235, 0.03));
     color: var(--primary-blue);
     padding: 0.25rem 0.6rem;
     border-radius: 999px;
@@ -337,7 +338,7 @@ button {
 }
 
 .employer-theme .membership-expiry .expiry-date {
-    background: linear-gradient(90deg, rgba(250,204,21,0.12), rgba(250,204,21,0.03));
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.12), rgba(250, 204, 21, 0.03));
     color: var(--primary-yellow);
 }
 
@@ -671,7 +672,7 @@ button {
     align-items: center;
     justify-content: center;
     padding: 0;
-    background: linear-gradient(135deg, rgba(37,99,235,0.08), rgba(250,204,21,0.04));
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(250, 204, 21, 0.04));
     color: var(--primary-blue);
     box-shadow: var(--shadow-sm);
     text-decoration: none;
@@ -849,9 +850,12 @@ button {
 }
 
 @keyframes float {
-    0%, 100% {
+
+    0%,
+    100% {
         transform: translateY(0px);
     }
+
     50% {
         transform: translateY(-20px);
     }
@@ -1252,8 +1256,18 @@ body.employer-theme .candidate-search-form .filter-btn {
 }
 
 body.candidate-theme .candidate-job-card {
+    padding: 8px;
+    border-radius: 8px;
     cursor: pointer;
     border-top: 4px solid var(--primary-blue);
+    transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+}
+
+.employer-candidate-card {
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    border-top: 4px solid var(--primary-yellow);
     transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
 }
 
@@ -1361,7 +1375,7 @@ body.candidate-theme .candidate-job-card:hover {
 .btn-grey {
     background: var(--gray-200);
     color: var(--gray-900);
-    border: 1px solid rgba(15,23,42,0.06);
+    border: 1px solid rgba(15, 23, 42, 0.06);
     padding: 0.9rem 1.8rem;
     border-radius: var(--radius-lg);
     font-weight: 600;
@@ -1568,7 +1582,7 @@ body.candidate-theme .candidate-job-card:hover {
     top: 0;
 }
 
-.modal-content.register-type-modal > p {
+.modal-content.register-type-modal>p {
     text-align: center;
     margin-bottom: 2.5rem;
 }
@@ -1666,6 +1680,7 @@ body.candidate-theme .candidate-job-card:hover {
         transform: translateY(20px);
         opacity: 0;
     }
+
     to {
         transform: translateY(0);
         opacity: 1;
@@ -1717,6 +1732,7 @@ body.candidate-theme .candidate-job-card:hover {
         opacity: 0;
         transform: translateY(-10px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -2048,18 +2064,24 @@ body.candidate-theme .candidate-job-card:hover {
 
 
 @keyframes pulse {
-    0%, 100% {
+
+    0%,
+    100% {
         opacity: 1;
     }
+
     50% {
         opacity: 0.5;
     }
 }
 
 @keyframes bounce {
-    0%, 100% {
+
+    0%,
+    100% {
         transform: translateY(0);
     }
+
     50% {
         transform: translateY(-10px);
     }
@@ -2069,6 +2091,7 @@ body.candidate-theme .candidate-job-card:hover {
     0% {
         background-position: -1000px 0;
     }
+
     100% {
         background-position: 1000px 0;
     }
@@ -2146,7 +2169,7 @@ html {
     padding: 3.5rem;
     border-radius: var(--radius-xl);
     box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.12),
-                0 8px 20px -4px rgba(0, 0, 0, 0.08);
+        0 8px 20px -4px rgba(0, 0, 0, 0.08);
     max-width: 500px;
     width: 100%;
     animation: slideInUp 0.6s ease-out;
@@ -2157,6 +2180,7 @@ html {
         opacity: 0;
         transform: translateY(30px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -2302,7 +2326,7 @@ body.candidate-theme .auth-box-modern.candidate-card {
 body.candidate-theme .auth-box-modern.candidate-card:hover {
     transform: none;
     box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.12),
-                0 8px 20px -4px rgba(0, 0, 0, 0.08);
+        0 8px 20px -4px rgba(0, 0, 0, 0.08);
     border-color: var(--gray-200);
 }
 
@@ -2371,4 +2395,3 @@ body.candidate-theme .auth-box-modern.candidate-card:hover {
     justify-content: center;
     min-height: calc(100vh - 70px);
 }
-

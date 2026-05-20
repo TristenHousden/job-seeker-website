@@ -960,7 +960,7 @@ async function initCandidateDashboardPage() {
                 heading.textContent = `Welcome back, ${profile.fullName}`;
             }
         })
-        .catch(() => {});
+        .catch(() => { });
 
     setupCandidateDashboardControls();
     renderJobsGrid();
@@ -1141,7 +1141,7 @@ function renderJobsGrid() {
                     (job) => `
                 <div class="candidate-job-card" data-job-id="${job.id}" role="button" tabindex="0">
                     <h4>${escapeHtml(job.title || 'Untitled')}</h4>
-                    <p>${escapeHtml(job.companyName || job.companyId || 'Company')} Â· ${escapeHtml(job.locationName || job.workMode || '')}</p>
+                    <p>${escapeHtml(job.companyName || job.companyId || 'Company')} · ${escapeHtml(job.locationName || job.workMode || '')}</p>
                     <p class="apply-hint">${escapeHtml((job.requiredSkills || []).slice(0, 3).join(', '))}</p>
                     <button type="button" class="btn-primary-small apply-job-btn" data-job-id="${job.id}">Apply</button>
                 </div>
@@ -1209,11 +1209,10 @@ function renderApplications() {
                     </div>
                     <p class="app-company">${escapeHtml(app.job?.companyName || app.company || '')}</p>
                     <p class="app-date">Applied ${new Date(app.createdAt || Date.now()).toLocaleDateString()}</p>
-                    ${
-                        app.status === 'pending'
+                    ${app.status === 'pending'
                             ? `<button type="button" class="btn-grey btn-small withdraw-app-btn" data-application-id="${app.id}">Withdraw</button>`
                             : ''
-                    }
+                        }
                 </div>
             `
                 )
@@ -1250,7 +1249,7 @@ async function initEmployerDashboardPage() {
                 heading.textContent = `Welcome back, ${profile.companyName}`;
             }
         })
-        .catch(() => {});
+        .catch(() => { });
 
     setupEmployerDashboardControls();
     renderCandidatesGrid();
@@ -1386,14 +1385,13 @@ function openApplicantsModal(jobId, jobTitle) {
                     <strong>${escapeHtml(candidate.fullName || 'Candidate')}</strong>
                     <p>${escapeHtml((candidate.skills || []).slice(0, 5).join(', '))}</p>
                     <p>Status: ${escapeHtml(capitalizeStatus(status))}</p>
-                    ${
-                        status === 'pending'
+                    ${status === 'pending'
                             ? `<div class="form-row">
                         <button type="button" class="btn-accent btn-small app-status-btn" data-app-id="${appId}" data-status="accepted">Accept</button>
                         <button type="button" class="btn-danger btn-small app-status-btn" data-app-id="${appId}" data-status="rejected">Reject</button>
                        </div>`
                             : ''
-                    }
+                        }
                 </div>`;
                 })
                 .join('');
@@ -1439,7 +1437,7 @@ function renderEmployerJobListings() {
                     (job) => `
                 <div class="application-item" data-job-id="${job.id}">
                     <strong>${escapeHtml(job.title || 'Untitled')}</strong>
-                    <p>${escapeHtml(job.workMode || '')} Â· ${escapeHtml(job.locationName || '')}</p>
+                    <p>${escapeHtml(job.workMode || '')} · ${escapeHtml(job.locationName || '')}</p>
                     <div class="form-row">
                         <button type="button" class="btn-grey btn-small select-job-btn" data-job-id="${job.id}">Show matches</button>
                         <button type="button" class="btn-accent btn-small view-applicants-btn" data-job-id="${job.id}" data-job-title="${escapeHtml(job.title || '')}">Applicants</button>
@@ -1521,7 +1519,7 @@ function renderCandidatesGrid() {
                     (c) => `
                 <div class="employer-candidate-card" data-name="${escapeHtml(c.fullName || '')}" data-skills="${escapeHtml((c.skills || []).join(','))}" data-location="${escapeHtml(c.locationName || '')}">
                     <h4>${escapeHtml(c.fullName || 'Candidate')}</h4>
-                    <p>${escapeHtml(c.education || '')} Â· ${escapeHtml(String(c.yearsOfExperience ?? 0))} yrs</p>
+                    <p>${escapeHtml(c.education || '')} · ${escapeHtml(String(c.yearsOfExperience ?? 0))} yrs</p>
                     <p>${escapeHtml((c.skills || []).slice(0, 5).join(', '))}</p>
                     <p>${escapeHtml(c.locationName || '')}</p>
                 </div>
