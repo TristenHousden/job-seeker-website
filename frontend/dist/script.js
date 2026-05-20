@@ -1,4 +1,4 @@
-﻿const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = 'http://localhost:8000/api';
 
 const PAGE_HREF = {
     landing: 'landing.html',
@@ -1084,7 +1084,7 @@ function openApplyModalForJob(job) {
     document.getElementById('applyModalTitle').textContent = job.title || 'Apply to Job';
     document.getElementById('applyModalSubtitle').textContent =
         'Review the role details and submit your application.';
-    document.getElementById('applyModalCompany').textContent = `Company: ${job.companyName || job.companyId || 'â€”'}`;
+    document.getElementById('applyModalCompany').textContent = `Company: ${job.companyName || job.companyId || '—'}`;
     document.getElementById('applyModalLocation').textContent = `Location: ${job.locationName || 'Not listed'}`;
     document.getElementById('applyModalWorkMode').textContent = `Work mode: ${job.workMode || 'Not listed'}`;
     document.getElementById('applyModalExperience').textContent = `Experience: ${job.yearsOfExperience ?? 0} years`;
@@ -1361,7 +1361,7 @@ function openApplicantsModal(jobId, jobTitle) {
     const title = document.getElementById('applicantsModalTitle');
     if (!modal || !body) return;
 
-    title.textContent = `Applicants â€” ${jobTitle || 'Job'}`;
+    title.textContent = `Applicants — ${jobTitle || 'Job'}`;
     body.innerHTML = '<p>Loading applicants...</p>';
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
@@ -1437,7 +1437,7 @@ function renderEmployerJobListings() {
                     (job) => `
                 <div class="application-item" data-job-id="${job.id}">
                     <strong>${escapeHtml(job.title || 'Untitled')}</strong>
-                    <p>${escapeHtml(job.workMode || '')} · ${escapeHtml(job.locationName || '')}</p>
+                    <p>${escapeHtml(job.workMode || '')} ${job.locationName ? "·" : ""} ${escapeHtml(job.locationName || '')}</p>
                     <div class="form-row">
                         <button type="button" class="btn-grey btn-small select-job-btn" data-job-id="${job.id}">Show matches</button>
                         <button type="button" class="btn-accent btn-small view-applicants-btn" data-job-id="${job.id}" data-job-title="${escapeHtml(job.title || '')}">Applicants</button>
@@ -1698,15 +1698,15 @@ async function loadCandidateProfileUi() {
         const profile =
             (await profileAPI.getMe()) ||
             JSON.parse(localStorage.getItem('candidateProfile') || '{}');
-        document.getElementById('pf-fullName').textContent = profile.fullName || 'â€”';
+        document.getElementById('pf-fullName').textContent = profile.fullName || '—';
         document.getElementById('pf-email').textContent =
-            localStorage.getItem('userEmail') || currentUser?.email || 'â€”';
-        document.getElementById('pf-phone').textContent = profile.phone || 'â€”';
-        document.getElementById('pf-education').textContent = profile.education || 'â€”';
+            localStorage.getItem('userEmail') || currentUser?.email || '—';
+        document.getElementById('pf-phone').textContent = profile.phone || '—';
+        document.getElementById('pf-education').textContent = profile.education || '—';
         document.getElementById('pf-yearsOfExperience').textContent =
-            profile.yearsOfExperience ?? 'â€”';
+            profile.yearsOfExperience ?? '—';
         document.getElementById('pf-skills').textContent = (profile.skills || []).join(', ');
-        document.getElementById('pf-locationName').textContent = profile.locationName || 'â€”';
+        document.getElementById('pf-locationName').textContent = profile.locationName || '—';
         const resumeUrlEl = document.getElementById('resumeFileUrl');
         if (resumeUrlEl) {
             resumeUrlEl.innerHTML = profile.resumeFileUrl
@@ -1725,11 +1725,11 @@ async function loadEmployerProfileUi() {
         const profile =
             (await profileAPI.getMe()) ||
             JSON.parse(localStorage.getItem('employerProfile') || '{}');
-        document.getElementById('pf-companyName').textContent = profile.companyName || 'â€”';
-        document.getElementById('pf-description').textContent = profile.description || 'â€”';
-        document.getElementById('pf-website').textContent = profile.website || 'â€”';
+        document.getElementById('pf-companyName').textContent = profile.companyName || '—';
+        document.getElementById('pf-description').textContent = profile.description || '—';
+        document.getElementById('pf-website').textContent = profile.website || '—';
         document.getElementById('pf-email').textContent =
-            localStorage.getItem('userEmail') || currentUser?.email || 'â€”';
+            localStorage.getItem('userEmail') || currentUser?.email || '—';
         updateMembershipDisplay();
         window._employerProfile = profile;
     } catch {
@@ -1741,7 +1741,7 @@ function updateMembershipDisplay() {
     const status = getMembershipStatus();
     const membershipStatusEl = document.getElementById('membershipStatusDisplay');
     if (membershipStatusEl) {
-        membershipStatusEl.textContent = status === 'member' ? 'Member âœ“' : 'Free';
+        membershipStatusEl.textContent = status === 'member' ? 'Member ✓' : 'Free';
         membershipStatusEl.className = `status-value ${status === 'member' ? 'status-member' : 'status-free'}`;
     }
 }
