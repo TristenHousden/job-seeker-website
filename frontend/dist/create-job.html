@@ -1,19 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Job - Intelligent Talent Matching Platform</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body class="employer-theme employer-bg">
     <nav class="navbar navbar-light">
         <div class="navbar-container">
             <div class="navbar-logo">
-                <img src="Header.png" alt="Website Home" style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
+                <img src="Header.png" alt="Website Home"
+                    style="position: absolute; width: 200px; height: 50px; object-fit: fill; z-index: 1;">
             </div>
             <ul class="nav-menu">
-                <li><a href="#" data-nav="employer-dashboard" data-nav-role="employer" class="btn-accent">Dashboard</a></li>
+                <li><a href="#" data-nav="employer-dashboard" data-nav-role="employer" class="btn-accent">Dashboard</a>
+                </li>
                 <li><a href="#" data-logout class="btn-text">Sign Out</a></li>
             </ul>
         </div>
@@ -28,7 +32,7 @@
 
             <div class="dashboard-section-card">
                 <form id="createJobForm">
-                    <div class="form-row">
+                    <div class="form-row full-width-row">
                         <div class="form-group">
                             <label for="job-title">Title *</label>
                             <input id="job-title" type="text" required placeholder="e.g., Senior Frontend Engineer">
@@ -41,10 +45,11 @@
 
                     <div class="form-group">
                         <label for="job-description">Description *</label>
-                        <textarea id="job-description" required placeholder="Describe responsibilities, team, and expectations..."></textarea>
+                        <textarea id="job-description" required
+                            placeholder="Describe responsibilities, team, and expectations..."></textarea>
                     </div>
 
-                    <div class="form-row">
+                    <div class="form-row full-width-row">
                         <div class="form-group">
                             <label for="job-education">Required Education *</label>
                             <select id="job-education" required>
@@ -67,7 +72,7 @@
                         </div>
                     </div>
 
-                    <div class="form-row">
+                    <div class="form-row full-width-row">
                         <div class="form-group">
                             <label for="job-experience">Years of Experience</label>
                             <input id="job-experience" type="number" min="0" value="0">
@@ -78,7 +83,7 @@
                         </div>
                     </div>
 
-                    <div class="form-row">
+                    <div class="form-row full-width-row">
                         <div class="form-group">
                             <label for="job-location-name">Location Name</label>
                             <input id="job-location-name" type="text" placeholder="e.g., Sydney">
@@ -93,7 +98,7 @@
                         </div>
                     </div>
 
-                    <div class="form-row">
+                    <div class="form-row full-width-row">
                         <button type="submit" class="btn-accent">Create Job</button>
                         <button type="button" id="cancelCreateJob" class="btn-danger">Cancel</button>
                     </div>
@@ -118,4 +123,5 @@
 
     <script src="script.js"></script>
 </body>
+
 </html>

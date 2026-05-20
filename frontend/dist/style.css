@@ -150,6 +150,7 @@ button {
     border-radius: var(--radius-lg);
     font-weight: 600;
     font-size: 1rem;
+    align-self: flex-start;
 }
 
 .btn-primary:hover,
@@ -296,7 +297,7 @@ button {
 }
 
 /* Within dashboard cards, stack action buttons vertically and make them full-width */
-.dashboard-section-card .form-row {
+.dashboard-section-card {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -513,9 +514,22 @@ button {
 }
 
 .form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
+    width: 100%;
+}
+
+.full-width-row {
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
+    width: 100%;
+    justify-content: stretch;
+}
+
+.full-width-row>* {
+    flex: 1;
 }
 
 .form-section {
@@ -1304,11 +1318,10 @@ body.candidate-theme .candidate-job-card:hover {
 }
 
 .empty-state-inline {
-    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     color: var(--gray-600);
-    background: var(--gray-50);
-    border: 1px dashed var(--gray-300);
-    border-radius: var(--radius-md);
 }
 
 .apply-modal {
@@ -1365,6 +1378,7 @@ body.candidate-theme .candidate-job-card:hover {
     background: var(--white);
     color: var(--gray-700);
     padding: 0.9rem 1.8rem;
+    border-radius: var(--radius-lg);
 }
 
 .btn-secondary-outline:hover {
@@ -1421,6 +1435,11 @@ body.candidate-theme .candidate-job-card:hover {
 }
 
 .application-item:hover {
+    background-color: var(--gray-100);
+    border-left-color: var(--primary-yellow);
+}
+
+.application-item-candidate:hover {
     background-color: var(--gray-100);
     border-left-color: var(--primary-blue);
 }
@@ -1524,6 +1543,14 @@ body.candidate-theme .candidate-job-card:hover {
 }
 
 
+.btn-small {
+    flex: 1;
+    width: auto;
+    padding: 0.9rem 1.8rem;
+    border-radius: var(--radius-lg);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
 
 
 .modal {
@@ -1885,10 +1912,6 @@ body.candidate-theme .candidate-job-card:hover {
     }
 
     .candidates-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .form-row {
         grid-template-columns: 1fr;
     }
 
@@ -2297,6 +2320,8 @@ html {
     color: var(--white);
     font-weight: 700;
     transition: all 0.3s ease;
+    padding: 0.875rem 1.75rem;
+    border-radius: var(--radius-lg);
 }
 
 .candidate-btn:hover {

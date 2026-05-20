@@ -1202,7 +1202,7 @@ function renderApplications() {
             container.innerHTML = apps
                 .map(
                     (app) => `
-                <div class="application-item" data-application-id="${app.id}">
+                <div class="application-item application-item-candidate" data-application-id="${app.id}">
                     <div class="app-header">
                         <h4>${escapeHtml(app.job?.title || app.jobTitle || 'Job')}</h4>
                         <span class="app-status status-${app.status}">${capitalizeStatus(app.status)}</span>
