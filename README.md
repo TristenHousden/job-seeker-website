@@ -1,6 +1,6 @@
 # job-seeker-website
 
-# Fullstack App: React/Vite, Go, Postgres (pgvector), Redis & Nginx
+# Fullstack App: React/Vite, Go, Postgres (pgvector) & Nginx
 
 This project is a containerized full-stack web application. It is set up for a seamless local development experience with **Hot Module Replacement (HMR)** for the frontend and **live-reloading** for the Go backend.
 
@@ -8,7 +8,7 @@ This project is a containerized full-stack web application. It is set up for a s
 *   **Frontend:** React, Vite, TypeScript/JavaScript
 *   **Backend:** Go (Golang)
 *   **Database:** PostgreSQL with `pgvector` extension for semantic search of jobs, and `pg_trgm` for fuzzy name searching
-*   **Cache:** Redis for fast vector lookup, and jwt
+*   **Geocoding:** Geoapify (location name → coordinates)
 *   **Reverse Proxy:** Nginx
 *   **Infrastructure:** Docker & Docker Compose
 
@@ -43,7 +43,7 @@ docker-compose up --build
 
 or for now, since frontend doesn't exist, run:
 ```bash
-docker compose up postgres redis backend nginx --no-deps --build
+docker compose up postgres backend nginx --build
 ```
 
 *   The `--build` flag ensures your frontend and backend Docker images are built fresh.
@@ -100,8 +100,6 @@ If you need to bypass Nginx or connect to a service directly, here are the expos
 | **Frontend** | 5173 | `5173` | Vite Dev Server |
 | **Backend** | 8080 | *(Internal)* | Only accessible via `localhost/api` |
 | **Postgres** | 5432 | `5432` | DB with pgvector |
-| **Redis** | 6379 | `6379` | Key/Value Cache |
-
 ---
 
 ## Troubleshooting
