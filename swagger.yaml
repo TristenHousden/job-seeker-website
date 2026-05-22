@@ -4,7 +4,7 @@ info:
   description: >
     API for a job search platform featuring semantic matching (pgvector), 
     fuzzy title search (pg_trgm), and geographic radius search.
-    Authentication uses JWT tokens stored in Redis; call /auth/logout to invalidate.
+    Authentication uses JWT access tokens with refresh tokens stored in Postgres; call /auth/logout to revoke refresh tokens.
   version: 1.0.0
 servers:
   - url: http://localhost:8000/api
@@ -218,7 +218,7 @@ paths:
     post:
       tags: [Auth]
       security: []
-      summary: Login and receive JWT (stored in Redis on the server)
+      summary: Login and receive JWT access and refresh tokens
       requestBody:
         required: true
         content:
@@ -239,9 +239,9 @@ paths:
   /auth/logout:
     post:
       tags: [Auth]
-      summary: Invalidate the current JWT (deletes it from Redis)
+      summary: Invalidate refresh tokens for the current user
       responses:
-        '204': { description: Logged out successfully, token invalidated in Redis }
+        '204': { description: Logged out successfully, refresh tokens revoked }
         '401':
           description: Missing or invalid token
           content:

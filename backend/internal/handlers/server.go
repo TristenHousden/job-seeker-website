@@ -1,19 +1,26 @@
 package handlers
 
 import (
-	"net/http"
-
-	"github.com/gin-gonic/gin"
+	"job-seeker-api/internal/auth"
+	"job-seeker-api/internal/embedding"
+	"job-seeker-api/internal/geocoding"
+	"job-seeker-api/internal/store"
 )
 
-type Server struct{}
-
-func NewServer() *Server {
-	return &Server{}
+type Server struct {
+	store     *store.Store
+	auth      *auth.Service
+	embed     *embedding.Client
+	geo       *geocoding.Client
+	uploadDir string
 }
 
-func notImplemented(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, gin.H{
-		"error": "not implemented",
-	})
+func NewServer(st *store.Store, authSvc *auth.Service, embed *embedding.Client, geo *geocoding.Client, uploadDir string) *Server {
+	return &Server{
+		store:     st,
+		auth:      authSvc,
+		embed:     embed,
+		geo:       geo,
+		uploadDir: uploadDir,
+	}
 }
