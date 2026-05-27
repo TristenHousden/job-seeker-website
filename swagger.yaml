@@ -189,6 +189,29 @@ components:
         error: { type: string, example: unauthorized }
         message: { type: string, example: Missing or invalid token }
 
+    # --- Membership ---
+    MembershipTier:
+      type: string
+      enum: [free, member]
+
+    MembershipStatusResponse:
+      type: object
+      properties:
+        status: { $ref: '#/components/schemas/MembershipTier' }
+        premiumExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    MembershipUpgradeRequest:
+      type: object
+      required: [cardName, cardNumber, cardExpiry, cardCvc]
+      properties:
+        cardName: { type: string }
+        cardNumber: { type: string }
+        cardExpiry: { type: string, description: "MM/YY" }
+        cardCvc: { type: string }
+
 security:
   - bearerAuth: []
 
@@ -266,6 +289,67 @@ paths:
               schema: { $ref: '#/components/schemas/TokenResponse' }
         '401':
           description: Refresh token is invalid or expired
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  # ==========================================
+  # MEMBERSHIP (Upgrade + payment - mock)
+  # ==========================================
+  /membership:
+    get:
+      tags: [Membership]
+      summary: Get current membership status
+      responses:
+        '200':
+          description: Current membership status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MembershipStatusResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /membership/upgrade:
+    post:
+      tags: [Membership]
+      summary: Upgrade to premium membership (mock payment)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MembershipUpgradeRequest' }
+      responses:
+        '200':
+          description: Membership upgraded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MembershipStatusResponse' }
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /membership/cancel:
+    post:
+      tags: [Membership]
+      summary: Cancel membership and revert to free tier
+      responses:
+        '200':
+          description: Membership cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MembershipStatusResponse' }
+        '401':
+          description: Missing or invalid token
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
@@ -385,10 +469,17 @@ paths:
   /jobs/recommendations:
     get:
       tags: [Jobs]
-      summary: Get Top-10 recommended jobs for the logged-in candidate (Vector Similarity; role=candidate required)
+      summary: Get recommended jobs for the logged-in candidate (Vector Similarity; role=candidate required)
+      parameters:
+        - name: limit
+          in: query
+          description: >
+            Max results to return. Free users are always capped at 10 (this parameter is ignored).
+            Premium users default to 200 when omitted; may request a higher limit for more results.
+          schema: { type: integer, minimum: 1 }
       responses:
         '200':
-          description: Up to 10 recommended jobs ranked by similarity to candidate profile
+          description: Recommended jobs ranked by similarity to candidate profile (count depends on membership tier and limit)
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/JobResponse' } }
@@ -661,15 +752,21 @@ paths:
   /candidates/recommendations/{jobId}:
     get:
       tags: [Candidates]
-      summary: Get Top-10 best candidates for a specific job posting (Vector Similarity; role=employer required)
+      summary: Get best candidates for a specific job posting (Vector Similarity; role=employer required)
       parameters:
         - name: jobId
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - name: limit
+          in: query
+          description: >
+            Max results to return. Free users are always capped at 10 (this parameter is ignored).
+            Premium users default to 200 when omitted; may request a higher limit for more results.
+          schema: { type: integer, minimum: 1 }
       responses:
         '200':
-          description: Up to 10 candidates ranked by similarity to the job posting
+          description: Candidates ranked by similarity to the job posting (count depends on membership tier and limit)
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/CandidateProfile' } }

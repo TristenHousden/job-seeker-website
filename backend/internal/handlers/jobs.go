@@ -126,14 +126,27 @@ func (h *Server) PostJobs(c *gin.Context) {
 	c.JSON(http.StatusCreated, toAPIJob(*row))
 }
 
-func (h *Server) GetJobsRecommendations(c *gin.Context) {
+func (h *Server) GetJobsRecommendations(c *gin.Context, params api.GetJobsRecommendationsParams) {
 	if !auth.RequireRole(c, auth.RoleCandidate) {
 		return
 	}
 	uid, _ := auth.UserID(c)
 	userID, _ := uuid.Parse(uid)
+	ctx := c.Request.Context()
 
-	rows, err := h.store.RecommendJobsForCandidate(c.Request.Context(), userID)
+	isPremium, _, err := h.store.PremiumActive(ctx, userID)
+	if err != nil {
+		httputil.Error(c, http.StatusInternalServerError, "internal_error", err.Error())
+		return
+	}
+
+	limit, ok := recommendationLimit(isPremium, params.Limit)
+	if !ok {
+		httputil.BadRequest(c, "limit must be at least 1")
+		return
+	}
+
+	rows, err := h.store.RecommendJobsForCandidate(ctx, userID, limit)
 	if err != nil {
 		httputil.Error(c, http.StatusInternalServerError, "internal_error", err.Error())
 		return
