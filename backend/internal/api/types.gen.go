@@ -150,6 +150,24 @@ func (e JobSearchPreferencesPreferredWorkModes) Valid() bool {
 	}
 }
 
+// Defines values for MembershipTier.
+const (
+	Free   MembershipTier = "free"
+	Member MembershipTier = "member"
+)
+
+// Valid indicates whether the value is a known member of the MembershipTier enum.
+func (e MembershipTier) Valid() bool {
+	switch e {
+	case Free:
+		return true
+	case Member:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserSignupRole.
 const (
 	Candidate UserSignupRole = "candidate"
@@ -330,6 +348,25 @@ type JobSearchPreferences struct {
 // JobSearchPreferencesPreferredWorkModes defines model for JobSearchPreferences.PreferredWorkModes.
 type JobSearchPreferencesPreferredWorkModes string
 
+// MembershipStatusResponse defines model for MembershipStatusResponse.
+type MembershipStatusResponse struct {
+	PremiumExpiresAt *time.Time      `json:"premiumExpiresAt,omitempty"`
+	Status           *MembershipTier `json:"status,omitempty"`
+}
+
+// MembershipTier defines model for MembershipTier.
+type MembershipTier string
+
+// MembershipUpgradeRequest defines model for MembershipUpgradeRequest.
+type MembershipUpgradeRequest struct {
+	CardCvc string `json:"cardCvc"`
+
+	// CardExpiry MM/YY
+	CardExpiry string `json:"cardExpiry"`
+	CardName   string `json:"cardName"`
+	CardNumber string `json:"cardNumber"`
+}
+
 // QuestionnaireResponses Alternative questionnaire answers (arbitrary keys/values). PUT /profile/candidate/questionnaire replaces the entire object.
 type QuestionnaireResponses map[string]interface{}
 
@@ -373,6 +410,12 @@ type GetCandidatesParams struct {
 	Education     *EducationLevel `form:"education,omitempty" json:"education,omitempty"`
 }
 
+// GetCandidatesRecommendationsJobIdParams defines parameters for GetCandidatesRecommendationsJobId.
+type GetCandidatesRecommendationsJobIdParams struct {
+	// Limit Max results to return. Free users are always capped at 10 (this parameter is ignored). Premium users default to 200 when omitted; may request a higher limit for more results.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetJobsParams defines parameters for GetJobs.
 type GetJobsParams struct {
 	// Q Semantic title search (e.g. "Software Engineer")
@@ -398,6 +441,12 @@ type GetJobsParams struct {
 
 // GetJobsParamsWorkMode defines parameters for GetJobs.
 type GetJobsParamsWorkMode string
+
+// GetJobsRecommendationsParams defines parameters for GetJobsRecommendations.
+type GetJobsRecommendationsParams struct {
+	// Limit Max results to return. Free users are always capped at 10 (this parameter is ignored). Premium users default to 200 when omitted; may request a higher limit for more results.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
 
 // PostProfileCandidateResumeMultipartBody defines parameters for PostProfileCandidateResume.
 type PostProfileCandidateResumeMultipartBody struct {
@@ -428,6 +477,9 @@ type PostJobsJSONRequestBody = JobRequest
 
 // PutJobsJobIdJSONRequestBody defines body for PutJobsJobId for application/json ContentType.
 type PutJobsJobIdJSONRequestBody = JobRequest
+
+// PostMembershipUpgradeJSONRequestBody defines body for PostMembershipUpgrade for application/json ContentType.
+type PostMembershipUpgradeJSONRequestBody = MembershipUpgradeRequest
 
 // PostProfileCandidateJSONRequestBody defines body for PostProfileCandidate for application/json ContentType.
 type PostProfileCandidateJSONRequestBody = CandidateProfile

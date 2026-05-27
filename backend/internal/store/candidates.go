@@ -74,7 +74,7 @@ func (s *Store) SearchCandidates(ctx context.Context, p CandidateSearchParams) (
 	return out, rows.Err()
 }
 
-func (s *Store) RecommendCandidatesForJob(ctx context.Context, jobID uuid.UUID) ([]CandidateRow, error) {
+func (s *Store) RecommendCandidatesForJob(ctx context.Context, jobID uuid.UUID, limit int) ([]CandidateRow, error) {
 	rows, err := s.Pool.Query(ctx,
 		`SELECT cp.id, cp.user_id, cp.full_name, cp.phone, cp.education, cp.major,
 		        cp.years_of_experience, cp.skills, cp.resume_file_url,
@@ -84,8 +84,8 @@ func (s *Store) RecommendCandidatesForJob(ctx context.Context, jobID uuid.UUID) 
 		 CROSS JOIN (SELECT job_embedding FROM jobs WHERE id = $1) j
 		 WHERE cp.profile_embedding IS NOT NULL AND j.job_embedding IS NOT NULL
 		 ORDER BY cp.profile_embedding <=> j.job_embedding
-		 LIMIT 10`,
-		jobID,
+		 LIMIT $2`,
+		jobID, limit,
 	)
 	if err != nil {
 		return nil, err
