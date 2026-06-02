@@ -53,7 +53,7 @@ func (h *Server) GetCandidates(c *gin.Context, params api.GetCandidatesParams) {
 	c.JSON(http.StatusOK, out)
 }
 
-func (h *Server) GetCandidatesRecommendationsJobId(c *gin.Context, jobId openapi_types.UUID) {
+func (h *Server) GetCandidatesRecommendationsJobId(c *gin.Context, jobId openapi_types.UUID, params api.GetCandidatesRecommendationsJobIdParams) {
 	if !auth.RequireRole(c, auth.RoleEmployer) {
 		return
 	}
@@ -72,7 +72,20 @@ func (h *Server) GetCandidatesRecommendationsJobId(c *gin.Context, jobId openapi
 		httputil.Forbidden(c, "Caller is not an employer or does not own the job posting")
 		return
 	}
-	rows, err := h.store.RecommendCandidatesForJob(ctx, jid)
+
+	isPremium, _, err := h.store.PremiumActive(ctx, userID)
+	if err != nil {
+		httputil.Error(c, http.StatusInternalServerError, "internal_error", err.Error())
+		return
+	}
+
+	limit, ok := recommendationLimit(isPremium, params.Limit)
+	if !ok {
+		httputil.BadRequest(c, "limit must be at least 1")
+		return
+	}
+
+	rows, err := h.store.RecommendCandidatesForJob(ctx, jid, limit)
 	if err != nil {
 		httputil.Error(c, http.StatusInternalServerError, "internal_error", err.Error())
 		return

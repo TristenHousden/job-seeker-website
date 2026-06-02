@@ -20,10 +20,10 @@ type ServerInterface interface {
 	// Update application status (employer accepts/rejects; candidate may withdraw)
 	// (PATCH /applications/{applicationId})
 	PatchApplicationsApplicationId(c *gin.Context, applicationId openapi_types.UUID)
-	// Login and receive JWT (stored in Redis on the server)
+	// Login and receive JWT access and refresh tokens
 	// (POST /auth/login)
 	PostAuthLogin(c *gin.Context)
-	// Invalidate the current JWT (deletes it from Redis)
+	// Invalidate refresh tokens for the current user
 	// (POST /auth/logout)
 	PostAuthLogout(c *gin.Context)
 	// Exchange a refresh token for a new access token
@@ -35,18 +35,18 @@ type ServerInterface interface {
 	// Search and filter candidate profiles (Employer only; role=employer required)
 	// (GET /candidates)
 	GetCandidates(c *gin.Context, params GetCandidatesParams)
-	// Get Top-10 best candidates for a specific job posting (Vector Similarity; role=employer required)
+	// Get best candidates for a specific job posting (Vector Similarity; role=employer required)
 	// (GET /candidates/recommendations/{jobId})
-	GetCandidatesRecommendationsJobId(c *gin.Context, jobId openapi_types.UUID)
+	GetCandidatesRecommendationsJobId(c *gin.Context, jobId openapi_types.UUID, params GetCandidatesRecommendationsJobIdParams)
 	// Search jobs with filters, semantic title matching, and geolocation
 	// (GET /jobs)
 	GetJobs(c *gin.Context, params GetJobsParams)
 	// Post a new job (Employer only; role=employer required)
 	// (POST /jobs)
 	PostJobs(c *gin.Context)
-	// Get Top-10 recommended jobs for the logged-in candidate (Vector Similarity; role=candidate required)
+	// Get recommended jobs for the logged-in candidate (Vector Similarity; role=candidate required)
 	// (GET /jobs/recommendations)
-	GetJobsRecommendations(c *gin.Context)
+	GetJobsRecommendations(c *gin.Context, params GetJobsRecommendationsParams)
 	// Delete (deactivate) a job posting (Employer only; must own the job)
 	// (DELETE /jobs/{jobId})
 	DeleteJobsJobId(c *gin.Context, jobId openapi_types.UUID)
@@ -62,6 +62,15 @@ type ServerInterface interface {
 	// Apply to this job (Candidate only; one application per job)
 	// (POST /jobs/{jobId}/applications)
 	PostJobsJobIdApplications(c *gin.Context, jobId openapi_types.UUID)
+	// Get current membership status
+	// (GET /membership)
+	GetMembership(c *gin.Context)
+	// Cancel membership and revert to free tier
+	// (POST /membership/cancel)
+	PostMembershipCancel(c *gin.Context)
+	// Upgrade to premium membership (mock payment)
+	// (POST /membership/upgrade)
+	PostMembershipUpgrade(c *gin.Context)
 	// Create candidate profile for first-time setup (role=candidate required)
 	// (POST /profile/candidate)
 	PostProfileCandidate(c *gin.Context)
@@ -260,6 +269,17 @@ func (siw *ServerInterfaceWrapper) GetCandidatesRecommendationsJobId(c *gin.Cont
 
 	c.Set(BearerAuthScopes, []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCandidatesRecommendationsJobIdParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", c.Request.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -267,7 +287,7 @@ func (siw *ServerInterfaceWrapper) GetCandidatesRecommendationsJobId(c *gin.Cont
 		}
 	}
 
-	siw.Handler.GetCandidatesRecommendationsJobId(c, jobId)
+	siw.Handler.GetCandidatesRecommendationsJobId(c, jobId, params)
 }
 
 // GetJobs operation middleware
@@ -372,7 +392,20 @@ func (siw *ServerInterfaceWrapper) PostJobs(c *gin.Context) {
 // GetJobsRecommendations operation middleware
 func (siw *ServerInterfaceWrapper) GetJobsRecommendations(c *gin.Context) {
 
+	var err error
+
 	c.Set(BearerAuthScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetJobsRecommendationsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", c.Request.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
 
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
@@ -381,7 +414,7 @@ func (siw *ServerInterfaceWrapper) GetJobsRecommendations(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.GetJobsRecommendations(c)
+	siw.Handler.GetJobsRecommendations(c, params)
 }
 
 // DeleteJobsJobId operation middleware
@@ -512,6 +545,51 @@ func (siw *ServerInterfaceWrapper) PostJobsJobIdApplications(c *gin.Context) {
 	}
 
 	siw.Handler.PostJobsJobIdApplications(c, jobId)
+}
+
+// GetMembership operation middleware
+func (siw *ServerInterfaceWrapper) GetMembership(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetMembership(c)
+}
+
+// PostMembershipCancel operation middleware
+func (siw *ServerInterfaceWrapper) PostMembershipCancel(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostMembershipCancel(c)
+}
+
+// PostMembershipUpgrade operation middleware
+func (siw *ServerInterfaceWrapper) PostMembershipUpgrade(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostMembershipUpgrade(c)
 }
 
 // PostProfileCandidate operation middleware
@@ -697,6 +775,9 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.PUT(options.BaseURL+"/jobs/:jobId", wrapper.PutJobsJobId)
 	router.GET(options.BaseURL+"/jobs/:jobId/applications", wrapper.GetJobsJobIdApplications)
 	router.POST(options.BaseURL+"/jobs/:jobId/applications", wrapper.PostJobsJobIdApplications)
+	router.GET(options.BaseURL+"/membership", wrapper.GetMembership)
+	router.POST(options.BaseURL+"/membership/cancel", wrapper.PostMembershipCancel)
+	router.POST(options.BaseURL+"/membership/upgrade", wrapper.PostMembershipUpgrade)
 	router.POST(options.BaseURL+"/profile/candidate", wrapper.PostProfileCandidate)
 	router.PUT(options.BaseURL+"/profile/candidate", wrapper.PutProfileCandidate)
 	router.PUT(options.BaseURL+"/profile/candidate/questionnaire", wrapper.PutProfileCandidateQuestionnaire)
