@@ -41,18 +41,18 @@ type JobSearchParams struct {
 }
 
 type JobInput struct {
-	CompanyID       uuid.UUID
-	StandardTitleID *int
-	Title           string
-	Description     string
+	CompanyID         uuid.UUID
+	StandardTitleID   *int
+	Title             string
+	Description       string
 	RequiredEducation string
-	RequiredSkills  []string
+	RequiredSkills    []string
 	YearsOfExperience int
-	Mode            string
-	LocationName    *string
-	Latitude        *float64
-	Longitude       *float64
-	Embedding       *pgvector.Vector
+	Mode              string
+	LocationName      *string
+	Latitude          *float64
+	Longitude         *float64
+	Embedding         *pgvector.Vector
 }
 
 func (s *Store) CompanyIDForUser(ctx context.Context, userID uuid.UUID) (uuid.UUID, error) {
@@ -238,7 +238,7 @@ func scanJobRows(rows pgx.Rows) ([]JobRow, error) {
 	return out, rows.Err()
 }
 
-func (s *Store) RecommendJobsForCandidate(ctx context.Context, userID uuid.UUID) ([]JobRow, error) {
+func (s *Store) RecommendJobsForCandidate(ctx context.Context, userID uuid.UUID, limit int) ([]JobRow, error) {
 	rows, err := s.Pool.Query(ctx,
 		`SELECT j.id, j.company_id, j.standard_title_id, j.title, j.description,
 		        j.required_education, j.required_skills, j.years_of_experience, j.mode,
@@ -250,8 +250,8 @@ func (s *Store) RecommendJobsForCandidate(ctx context.Context, userID uuid.UUID)
 		 ) cp
 		 WHERE `+activeJobSQL+` AND cp.profile_embedding IS NOT NULL AND j.job_embedding IS NOT NULL
 		 ORDER BY j.job_embedding <=> cp.profile_embedding
-		 LIMIT 10`,
-		userID,
+		 LIMIT $2`,
+		userID, limit,
 	)
 	if err != nil {
 		return nil, err

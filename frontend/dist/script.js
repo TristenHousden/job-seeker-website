@@ -253,25 +253,48 @@ const titlesAPI = {
     search: (q) => apiCall(`/titles/search?q=${encodeURIComponent(q)}`)
 };
 
+const membershipAPI = {
+    getStatus: () => apiCall('/membership'),
+    upgrade: (payment) =>
+        apiCall('/membership/upgrade', {
+            method: 'POST',
+            body: JSON.stringify(payment)
+        }),
+    cancel: () => apiCall('/membership/cancel', { method: 'POST' })
+};
+
 function getMembershipStatus() {
     return localStorage.getItem('membership') || 'free';
 }
 
-function setMembershipStatus(status) {
+function setMembershipStatus(status, premiumExpiresAt) {
     localStorage.setItem('membership', status);
     if (status === 'member') {
+        if (premiumExpiresAt) {
+            localStorage.setItem('membershipExpiry', premiumExpiresAt);
+            return;
+        }
+        // Fallback: if backend didn't provide an expiry, approximate next month.
         const now = new Date();
-        const expiry = new Date(
-            now.getFullYear(),
-            now.getMonth() + 1,
-            now.getDate(),
-            now.getHours(),
-            now.getMinutes(),
-            now.getSeconds()
-        );
+        const expiry = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
         localStorage.setItem('membershipExpiry', expiry.toISOString());
     } else {
         localStorage.removeItem('membershipExpiry');
+    }
+}
+
+async function syncMembershipStatus() {
+    if (!getAuthToken()) return false;
+    try {
+        const res = await membershipAPI.getStatus();
+        if (res?.status) {
+            setMembershipStatus(res.status, res.premiumExpiresAt);
+            return true;
+        }
+        return false;
+    } catch (err) {
+        // Membership is best-effort; don't block the rest of the page.
+        return false;
     }
 }
 
@@ -712,11 +735,16 @@ function setupMembershipPage(role) {
         if (e.target === cancelMembershipModal) closeCancelMembershipModalFn();
     });
 
-    confirmCancelMembership?.addEventListener('click', () => {
-        setMembershipStatus('free');
-        refreshMembershipUI();
-        closeCancelMembershipModalFn();
-        showToast('Membership cancelled.');
+    confirmCancelMembership?.addEventListener('click', async () => {
+        try {
+            const res = await membershipAPI.cancel();
+            setMembershipStatus(res?.status || 'free', res?.premiumExpiresAt);
+            refreshMembershipUI();
+            closeCancelMembershipModalFn();
+            showToast('Membership cancelled.');
+        } catch (err) {
+            showErrorModal('Membership cancel failed', err.message);
+        }
     });
 
     const paymentModal = document.getElementById('paymentModal');
@@ -757,20 +785,32 @@ function setupMembershipPage(role) {
         if (e.target === paymentModal) closePaymentModalFn();
     });
 
-    payNowBtn?.addEventListener('click', () => {
+    payNowBtn?.addEventListener('click', async () => {
         payNowBtn.disabled = true;
         payNowBtn.textContent = 'Processing...';
-        setTimeout(() => {
-            setMembershipStatus('member');
+
+        try {
+            const payment = {
+                cardName: document.getElementById('cardName')?.value || '',
+                cardNumber: document.getElementById('cardNumber')?.value || '',
+                cardExpiry: document.getElementById('cardExpiry')?.value || '',
+                cardCvc: document.getElementById('cardCvc')?.value || ''
+            };
+
+            const res = await membershipAPI.upgrade(payment);
+            setMembershipStatus(res?.status || 'free', res?.premiumExpiresAt);
             refreshMembershipUI();
             closePaymentModalFn();
+            showToast('Membership activated.');
+        } catch (err) {
+            showErrorModal('Payment failed', err.message);
+        } finally {
             payNowBtn.disabled = false;
             payNowBtn.textContent = 'Pay & Subscribe';
-            showToast('Membership activated.');
-        }, 800);
+        }
     });
 
-    refreshMembershipUI();
+    syncMembershipStatus().finally(refreshMembershipUI);
 }
 
 async function checkAndNavigate(userRole, destination) {
@@ -1709,6 +1749,7 @@ async function loadCandidateProfileUi() {
                 ? `<a href="${escapeHtml(profile.resumeFileUrl)}" target="_blank" rel="noopener">View resume</a>`
                 : 'No resume uploaded';
         }
+        await syncMembershipStatus();
         updateMembershipDisplay();
         window._candidateProfile = profile;
     } catch {
@@ -1726,6 +1767,7 @@ async function loadEmployerProfileUi() {
         document.getElementById('pf-website').textContent = profile.website || '—';
         document.getElementById('pf-email').textContent =
             localStorage.getItem('userEmail') || currentUser?.email || '—';
+        await syncMembershipStatus();
         updateMembershipDisplay();
         window._employerProfile = profile;
     } catch {
