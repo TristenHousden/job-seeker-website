@@ -55,10 +55,8 @@ jobs:
                 dom_id: '#swagger-ui',
                 deepLinking: true,
                 presets: [
-                  SwaggerUIBundle.presets.apis,
-                  SwaggerUIBundle.SwaggerUIStandalonePreset
-                ],
-                layout: 'StandaloneLayout'
+                  SwaggerUIBundle.presets.apis
+                ]
               });
             </script>
           </body>
