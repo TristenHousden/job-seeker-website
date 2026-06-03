@@ -1,25 +1,23 @@
-name: Test Titles Endpoint
+name: Test Backend Handlers
 
 on:
   push:
     paths:
-      - 'backend/internal/handlers/titles*.go'
-      - 'backend/internal/store/titles.go'
+      - 'backend/**/*.go'
   pull_request:
     paths:
-      - 'backend/internal/handlers/titles*.go'
-      - 'backend/internal/store/titles.go'
+      - 'backend/**/*.go'
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v5
         with:
-          go-version: '1.21'
-      
-      - name: Run titles endpoint test
-        run: cd backend && go test -v ./internal/handlers -run TestGetTitlesSearch_CallsSearchDB
+          go-version-file: 'backend/go.mod'
+
+      - name: Run all handler tests
+        run: cd backend && go test -v ./internal/handlers
