@@ -1,0 +1,87 @@
+@startuml LoginFlowState
+title Login flow - client session (UML state machine)
+
+top to bottom direction
+
+skinparam linetype ortho
+skinparam nodesep 50
+skinparam ranksep 55
+
+skinparam state {
+  BackgroundColor #FEFEFE
+  BorderColor #333333
+}
+
+' --- States (entry / do / exit) ---
+
+state Unauthenticated
+Unauthenticated : entry / no valid authToken
+Unauthenticated : do / browse public pages, sign-in modal
+
+state SigningIn
+SigningIn : entry / POST /api/auth/login
+SigningIn : do / await TokenResponse
+
+state Authenticated
+Authenticated : entry / loadFromLocalStorage, Bearer on apiCall
+Authenticated : do / protected API calls
+Authenticated : exit / clearSession
+
+state RefreshingToken
+RefreshingToken : entry / POST /api/auth/refresh
+RefreshingToken : do / retry request on success
+
+state auth_choice <<choice>>
+
+state SigningOut
+SigningOut : entry / POST /api/auth/logout
+SigningOut : exit / clearSession
+
+state LoggedOut <<end>>
+state SessionInvalid <<end>>
+
+' --- Layout spine (hidden): top-to-bottom main path ---
+
+[*] -down-> Unauthenticated
+Unauthenticated -[hidden]down-> SigningIn
+SigningIn -[hidden]down-> Authenticated
+Authenticated -[hidden]down-> SigningOut
+SigningOut -[hidden]down-> LoggedOut
+Authenticated -[hidden]right-> RefreshingToken
+RefreshingToken -[hidden]down-> auth_choice
+auth_choice -[hidden]down-> SessionInvalid
+
+' --- Transitions (orthogonal, linear main column) ---
+
+' Main happy path
+Unauthenticated -down-> SigningIn : submit credentials
+SigningIn -down-> Authenticated : login succeeded
+Authenticated -down-> SigningOut : logout
+SigningOut -down-> LoggedOut : complete
+
+' Failure / retry (left column)
+SigningIn -left-> Unauthenticated : login failed
+Unauthenticated -left-> Unauthenticated : toggle modal / browse
+
+' Token refresh branch (right column)
+Authenticated -right-> RefreshingToken : API 401
+RefreshingToken -down-> auth_choice
+auth_choice -up-> Authenticated : refresh 200
+auth_choice -down-> SessionInvalid : refresh failed
+
+' --- Notes (off to the side) ---
+
+note left of Unauthenticated
+  [**] initial pseudostate
+  enters here
+end note
+
+note right of LoggedOut
+  final: voluntary
+end note
+
+note right of SessionInvalid
+  final: involuntary
+end note
+
+@enduml
