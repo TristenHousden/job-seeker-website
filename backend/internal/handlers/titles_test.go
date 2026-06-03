@@ -43,6 +43,36 @@ func (h *TestableServer) GetTitlesSearch(c *gin.Context, params api.GetTitlesSea
 	c.JSON(http.StatusOK, rows)
 }
 
+func TestGetTitlesSearch_StoreError(t *testing.T) {
+	mockStore := new(MockTitleStore)
+	mockStore.On("SearchTitlesFuzzy", mock.Anything, "engineer").Return(nil, assert.AnError)
+
+	handler := &TestableServer{store: mockStore}
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest("GET", "/?q=engineer", nil)
+
+	handler.GetTitlesSearch(c, api.GetTitlesSearchParams{Q: "engineer"})
+
+	mockStore.AssertCalled(t, "SearchTitlesFuzzy", mock.Anything, "engineer")
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
+}
+
+func TestGetTitlesSearch_EmptyResults(t *testing.T) {
+	mockStore := new(MockTitleStore)
+	mockStore.On("SearchTitlesFuzzy", mock.Anything, "nonexistent").Return([]store.StandardTitle{}, nil)
+
+	handler := &TestableServer{store: mockStore}
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest("GET", "/?q=nonexistent", nil)
+
+	handler.GetTitlesSearch(c, api.GetTitlesSearchParams{Q: "nonexistent"})
+
+	mockStore.AssertCalled(t, "SearchTitlesFuzzy", mock.Anything, "nonexistent")
+	assert.Equal(t, http.StatusOK, w.Code)
+}
+
 func TestGetTitlesSearch_CallsSearchDB(t *testing.T) {
 	// Arrange: Setup mock with dependency injection
 	mockStore := new(MockTitleStore)
