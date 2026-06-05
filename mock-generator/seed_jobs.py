@@ -4,7 +4,7 @@ Load mock-generator/output.json into Postgres as employer accounts and job listi
 
 Prerequisites:
   - Docker Postgres running (default: localhost:5432, db myapp, user/password)
-  - standard_job_titles already seeded (db/init/02-seed.sql on first compose up)
+  - Postgres schema initialized (docker compose up); optional standard_job_titles via db/init/02-seed.sql
 
 Usage:
   python fetch_jobs.py          # generate output.json

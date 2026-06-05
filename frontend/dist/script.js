@@ -368,7 +368,8 @@ async function fetchUserRole() {
         saveToLocalStorage();
         return userType;
     } catch {
-        return userType;
+        clearSession();
+        return null;
     }
 }
 
@@ -424,7 +425,12 @@ const PAGE_INIT = {
 
 document.addEventListener('DOMContentLoaded', async () => {
     loadFromLocalStorage();
-    if (!getAuthToken()) {
+    if (getAuthToken()) {
+        const role = await fetchUserRole();
+        if (!role) {
+            clearSession();
+        }
+    } else {
         clearSession();
     }
     setupEventListeners();

@@ -9,7 +9,8 @@ Generated data can be imported into the running Postgres database with `seed_job
 - Python 3.x
 - `pip` (Python package installer)
 - Docker stack running (`docker compose up -d`) so Postgres is available on `localhost:5432`
-- Standard job titles already seeded (`db/init/02-seed.sql` runs on first database init)
+- Docker stack running (`docker compose up -d`) with schema initialized from `db/init/`
+- `standard_job_titles` reference data is loaded automatically from `db/init/02-seed.sql` on first database init (improves title search and vector matching)
 
 ## Setup
 
