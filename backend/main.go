@@ -66,12 +66,17 @@ func main() {
 		log.Fatalf("auth: %v", err)
 	}
 
-	embed := embedding.New(
-		os.Getenv("EMBEDDING_BASE_URL"),
-		os.Getenv("EMBEDDING_MODEL"),
-		os.Getenv("EMBEDDING_API_KEY"),
-	)
-	geo := geocoding.New(os.Getenv("GEOAPIFY_API_KEY"))
+	embed, err := embedding.NewFromEnv()
+	if err != nil {
+		log.Fatalf("embedding: %v", err)
+	}
+	geoAPIKey := os.Getenv("GEOAPIFY_API_KEY")
+	if geoAPIKey == "" {
+		log.Println("WARN: GEOAPIFY_API_KEY not set — geocoding will fail")
+	} else {
+		log.Printf("geocoding configured (key length: %d chars)", len(geoAPIKey))
+	}
+	geo := geocoding.New(geoAPIKey)
 
 	uploadDir := os.Getenv("UPLOAD_DIR")
 	if uploadDir == "" {

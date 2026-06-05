@@ -7,11 +7,16 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/pgvector/pgvector-go"
 )
+
+type Embedder interface {
+	Embed(ctx context.Context, text string) (pgvector.Vector, error)
+}
 
 type Client struct {
 	baseURL string
@@ -86,6 +91,23 @@ func (c *Client) Embed(ctx context.Context, text string) (pgvector.Vector, error
 
 	vec := normalize(out.Data[0].Embedding)
 	return pgvector.NewVector(vec), nil
+}
+
+func NewFromEnv() (Embedder, error) {
+	mode := os.Getenv("EMBEDDING_MODE")
+	switch mode {
+	case "local":
+		modelPath := os.Getenv("EMBEDDING_MODEL_PATH")
+		if modelPath == "" {
+			return nil, fmt.Errorf("EMBEDDING_MODEL_PATH is required when EMBEDDING_MODE=local")
+		}
+		return NewLocal(modelPath)
+	default:
+		baseURL := os.Getenv("EMBEDDING_BASE_URL")
+		model := os.Getenv("EMBEDDING_MODEL")
+		apiKey := os.Getenv("EMBEDDING_API_KEY")
+		return New(baseURL, model, apiKey), nil
+	}
 }
 
 func normalize(v []float32) []float32 {

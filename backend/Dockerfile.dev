@@ -1,5 +1,15 @@
-FROM golang:1.25-alpine
+FROM golang:1.25-bookworm
+
 WORKDIR /app
+
+# Install ONNX Runtime shared library and headers
+RUN apt-get update && apt-get install -y wget && \
+    wget -q https://github.com/microsoft/onnxruntime/releases/download/v1.26.0/onnxruntime-linux-x64-1.26.0.tgz && \
+    tar -xzf onnxruntime-linux-x64-1.26.0.tgz && \
+    cp onnxruntime-linux-x64-1.26.0/lib/libonnxruntime* /usr/lib/ && \
+    cp -r onnxruntime-linux-x64-1.26.0/include/* /usr/local/include/ && \
+    ldconfig && \
+    rm -rf onnxruntime-linux-x64-1.26.0*
 
 # Install Air for hot reloading
 RUN go install github.com/air-verse/air@latest
@@ -7,6 +17,8 @@ RUN go install github.com/air-verse/air@latest
 COPY go.mod go.sum ./
 RUN go mod download
 
+# Model files are served from host via volume mount.
+# Run scripts/download-model.sh on the host before docker compose up.
 # Files are mounted via volumes
 # Run Air to watch for file changes and rebuild
 CMD ["air", "-c", ".air.toml"]

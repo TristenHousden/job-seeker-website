@@ -13,6 +13,7 @@ require (
 	github.com/pgvector/pgvector-go v0.4.0
 	github.com/pgvector/pgvector-go/pgx v0.4.0
 	github.com/stretchr/testify v1.11.1
+	github.com/yalue/onnxruntime_go v1.31.0
 	golang.org/x/crypto v0.48.0
 )
 

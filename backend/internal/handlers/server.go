@@ -10,12 +10,12 @@ import (
 type Server struct {
 	store     *store.Store
 	auth      *auth.Service
-	embed     *embedding.Client
+	embed     embedding.Embedder
 	geo       *geocoding.Client
 	uploadDir string
 }
 
-func NewServer(st *store.Store, authSvc *auth.Service, embed *embedding.Client, geo *geocoding.Client, uploadDir string) *Server {
+func NewServer(st *store.Store, authSvc *auth.Service, embed embedding.Embedder, geo *geocoding.Client, uploadDir string) *Server {
 	return &Server{
 		store:     st,
 		auth:      authSvc,

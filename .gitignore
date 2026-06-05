@@ -1,2 +1,5 @@
 frontend/node_modules
 .env
+backend/models/*/model.onnx
+backend/models/*/vocab.txt
+!backend/models/*/.gitkeep
