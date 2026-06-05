@@ -1,112 +1,193 @@
-# job-seeker-website
+# Intelligent Talent Matching API
 
-# Fullstack App: React/Vite, Go, Postgres (pgvector) & Nginx
+**Hosted API:** [https://tristenhousden.github.io/job-seeker-website/](https://tristenhousden.github.io/job-seeker-website/)
 
-This project is a containerized full-stack web application. It is set up for a seamless local development experience with **Hot Module Replacement (HMR)** for the frontend and **live-reloading** for the Go backend.
+## Developers
+
+| Name | Student Number |
+| :--- | :--- |
+| Tristen Housden | 8659965 |
+| Tyler Ware | 8781047 |
+| Huy Hoang Mai | 8258562 |
+| Kevin Phan | 8679721 |
+| James Blackley | 8772824 |
+
+---
+
+A containerized full-stack web application for job searching and talent matching with AI-powered semantic search, fuzzy title search, and geolocation-based job discovery.
 
 ## Tech Stack
-*   **Frontend:** React, Vite, TypeScript/JavaScript
-*   **Backend:** Go (Golang)
-*   **Database:** PostgreSQL with `pgvector` extension for semantic search of jobs, and `pg_trgm` for fuzzy name searching
-*   **Geocoding:** Geoapify (location name → coordinates)
-*   **Reverse Proxy:** Nginx
-*   **Infrastructure:** Docker & Docker Compose
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | HTML, CSS, JavaScript (served statically by Nginx) |
+| **Backend** | Go (Golang), Gin framework, oapi-codegen |
+| **Database** | PostgreSQL 16 + pgvector + pg_trgm + earthdistance |
+| **Geocoding** | Geoapify API |
+| **AI Embeddings** | Local LLM server (LM Studio) |
+| **Reverse Proxy** | Nginx (alpine) |
+| **Containerization** | Docker & Docker Compose |
+| **CI/CD** | GitHub Actions |
 
 ---
 
 ## Prerequisites
-You only need one tool installed on your machine to run this entire stack:
-*   [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine + Docker Compose)
 
-*(You do not strictly need Node.js or Go installed on your host machine, as they run inside the Docker containers!)*
+Only one tool is needed on your host machine:
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine + Docker Compose)
+
+*(You do not strictly need Go installed on your host — it runs inside a container!)*
 
 ---
 
 ## Getting Started
 
-### 1. Initialize the Go Live-Reloader (First time only)
-The backend uses `air` to watch for file changes and rebuild the Go app. If you don't already have an `.air.toml` file in your `backend/` directory, you need to generate one. 
+### 1. Initialize the Go Live-Reloader (first time only)
 
-If you have Go installed locally, run:
+The backend uses `air` for hot-reloading. If `backend/.air.toml` doesn't exist yet, generate it:
+
 ```bash
-cd backend
-go run github.com/air-verse/air init
-cd ..
+cd backend && go run github.com/air-verse/air init && cd ..
 ```
-*(If you don't have Go installed, create a blank `.air.toml` file in the `backend/` folder and Air will use its default settings).*
+
+*(If you don't have Go locally, just create an empty `backend/.air.toml` — Air will use defaults.)*
 
 ### 2. Start the Application
-From the root of the project, run:
+
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
-or for now, since frontend doesn't exist, run:
-```bash
-docker compose up postgres backend nginx --build
-```
-
-*   The `--build` flag ensures your frontend and backend Docker images are built fresh.
-*   To run in the background, append `-d` (e.g., `docker-compose up --build -d`).
+- `--build` ensures images are built fresh.
+- Append `-d` to run in the background: `docker compose up --build -d`.
 
 ### 3. Access the App
-Once the containers are running, Nginx handles routing everything on port 8000.
-*   **Frontend (App):** [http://localhost:8000](http://localhost:8000)
-*   **Backend (API):** [http://localhost:8000/api](http://localhost/api:8000) (Routes to Go)
+
+| Service | URL |
+| :--- | :--- |
+| **Frontend (App)** | [http://localhost:8000](http://localhost:8000) |
+| **Backend (API)** | [http://localhost:8000/api](http://localhost:8000/api) |
+
+Nginx handles routing everything on port 8000.
+
+---
+
+## Project Structure
+
+```
+.
+├── .github/workflows/      # CI/CD pipelines
+├── backend/                # Go API server
+│   └── internal/
+│       ├── api/            # OpenAPI-generated code (oapi-codegen)
+│       ├── auth/           # JWT authentication & middleware
+│       ├── db/             # Database connection pool
+│       ├── embedding/      # AI embedding client
+│       ├── geocoding/      # Geoapify client
+│       ├── handlers/       # HTTP handler implementations
+│       ├── httputil/       # Response helpers
+│       └── store/          # Database query layer
+├── db/
+│   ├── init/               # Schema & seed SQL (01-schema, 02-seed, 03-sessions)
+│   └── scripts/            # Utility scripts for seed data generation
+├── frontend/
+│   └── dist/               # Static HTML/CSS/JS assets (served by Nginx)
+├── mock-generator/         # Python script for synthetic job data
+├── nginx/
+│   └── nginx.conf          # Reverse proxy configuration
+├── docker-compose.yml      # Service orchestration
+├── swagger.yaml            # OpenAPI 3.0.3 specification
+└── .env                    # Environment variables (API keys, secrets, DB URL)
+```
 
 ---
 
 ## Development Workflow
 
-This setup is optimized for developer experience:
+### Frontend (Static HTML/CSS/JS)
 
-*   **Frontend Updates:** Edit any file in `./frontend/src`. Vite will instantly push the updates to your browser via WebSockets (proxied perfectly through Nginx).
-*   **Backend Updates:** Edit any `.go` file in `./backend`. The `air` tool will automatically detect the save, recompile, and restart the Go server within milliseconds.
+Edit files in `frontend/dist/` and refresh your browser. Nginx serves the static assets directly.
+
+### Backend (Go with Air live-reload)
+
+Edit any `.go` file in `backend/`. Air detects saves, recompiles, and restarts the Go server automatically.
+
+### Port Mapping Reference
+
+| Service | Container Port | Host Port | Notes |
+| :--- | :--- | :--- | :--- |
+| **Nginx** | 80 | `8000` | Main entry point |
+| **Frontend** | — | — | Served directly by Nginx from `frontend/dist/` |
+| **Backend (Go)** | 8080 | *(internal)* | Via Nginx at `/api/` |
+| **Postgres** | 5432 | `5432` | DB with pgvector |
 
 ---
 
-## Database & Seeding (pgvector)
-
-The Postgres database automatically initializes with the extensions and your dummy data when it is created for the very first time.
+## Database
 
 ### Connection Details
-You can connect your local GUI tools (DBeaver, pgAdmin, TablePlus) using:
-*   **Host:** `localhost`
-*   **Port:** `5432`
-*   **Database:** `myapp`
-*   **User:** `user`
-*   **Password:** `password`
 
-### How to Reset / Re-seed the Database
-The initialization scripts in `./db/init/` **only run if the database is completely empty**. If you change your schema or seed files and want to run them again, you must wipe the Docker database volume:
+Connect GUI tools (DBeaver, pgAdmin, TablePlus):
+
+| Field | Value |
+| :--- | :--- |
+| **Host** | `localhost` |
+| **Port** | `5432` |
+| **Database** | `myapp` |
+| **User** | `user` |
+| **Password** | `password` |
+
+### Auto-Initialization
+
+The database initializes with extensions (`pgvector`, `pg_trgm`, `cube`, `earthdistance`), schema, and seed data automatically when first created.
+
+### Reset / Re-seed
+
+The init scripts in `db/init/` only run if the database volume is empty. To re-run them:
 
 ```bash
-# 1. Stop containers AND wipe named volumes (-v)
-docker-compose down -v
-
-# 2. Start back up (This triggers the fresh DB init scripts)
-docker-compose up -d
+docker compose down -v    # Wipes volumes
+docker compose up -d      # Triggers fresh init
 ```
 
 ---
 
-## Port Mapping Reference
+## API Documentation
 
-If you need to bypass Nginx or connect to a service directly, here are the exposed ports:
+The API is defined in [`swagger.yaml`](swagger.yaml) (OpenAPI 3.0.3). A hosted Swagger UI is automatically deployed to GitHub Pages on pushes to `main` that change `swagger.yaml`.
 
-| Service | Container Port | Localhost Port | Notes |
-| :--- | :--- | :--- | :--- |
-| **Nginx** | 8000 | `8000` | Main entry point |
-| **Frontend** | 5173 | `5173` | Vite Dev Server |
-| **Backend** | 8080 | *(Internal)* | Only accessible via `localhost/api` |
-| **Postgres** | 5432 | `5432` | DB with pgvector |
+Go server stubs are generated from `swagger.yaml` using `oapi-codegen`:
+
+```bash
+cd backend && go generate ./...
+```
+
+---
+
+## Testing
+
+Backend handler tests are run via GitHub Actions on every push/PR touching `backend/**/*.go`:
+
+```bash
+cd backend && go test -v ./internal/handlers
+```
+
+---
+
+## Mock Data Generation
+
+Synthetic job listings can be generated using the Python script in `mock-generator/`:
+
+```bash
+cd mock-generator && pip install faker && python fetch_jobs.py
+```
+
+Output is written to `mock-generator/output.json`.
+
 ---
 
 ## Troubleshooting
 
-*   **Frontend isn't hot-reloading:** 
-    Ensure `CHOKIDAR_USEPOLLING=true` is in your Docker Compose file, and your `vite.config.ts` includes `server: { watch: { usePolling: true } }`. This is often required for Docker on Windows/WSL or macOS.
-*   **Backend says `command not found: air`:** 
-    Ensure your Go Dockerfile successfully ran `go install github.com/air-verse/air@latest` and that your `$GOPATH/bin` is in the container's path (standard in Go images).
-*   **Changes to `nginx.conf` aren't showing up:**
-    Restart the Nginx container specifically: `docker-compose restart nginx`.
+- **Backend says `command not found: air`:** Ensure the Go Dockerfile runs `go install github.com/air-verse/air@latest` and `$GOPATH/bin` is in the container's `PATH` (standard in Go images).
+- **Changes to `nginx.conf` aren't showing up:** Restart the Nginx container: `docker compose restart nginx`.
