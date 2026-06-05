@@ -383,8 +383,9 @@ async function ensureAuth(expectedRole) {
     }
 
     if (!userType) {
-        localStorage.setItem('redirectAfterSignIn', getCurrentPageKey());
-        window.location.href = 'landing.html?open=signin';
+        alert("Your account is authenticated, but no profile was found. Please register a new account with a different email, or run 'docker compose down -v' to reset the database.");
+        clearSession();
+        window.location.href = 'landing.html';
         return false;
     }
 
@@ -630,7 +631,11 @@ async function initLandingPage() {
 
     if (getAuthToken()) {
         const role = await fetchUserRole();
-        updateLandingAuthState(role);
+        if (!role) {
+            clearSession();
+        } else {
+            updateLandingAuthState(role);
+        }
     }
 
     const pageParams = new URLSearchParams(window.location.search);
