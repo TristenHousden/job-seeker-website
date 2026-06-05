@@ -125,7 +125,8 @@ async function apiCall(endpoint, options = {}, allowRetry = true) {
 
     const response = await fetch(url, {
         ...options,
-        headers
+        headers,
+        cache: 'no-store'
     });
 
     if (response.status === 204) {
@@ -400,6 +401,11 @@ async function ensureAuth(expectedRole) {
 function normalizeList(data) {
     if (!data) return [];
     return Array.isArray(data) ? data : [];
+}
+
+function idsMatch(a, b) {
+    if (a == null || b == null) return false;
+    return String(a).toLowerCase() === String(b).toLowerCase();
 }
 
 const PAGE_INIT = {
@@ -1048,6 +1054,7 @@ async function initCandidateDashboardPage() {
 
     setupCandidateDashboardControls();
     setupCandidateJobTitleSearch();
+    await syncMembershipStatus();
     renderJobsGrid();
     renderApplications();
 }
@@ -1366,7 +1373,7 @@ function renderJobsGrid() {
 
             grid.querySelectorAll('.candidate-job-card, .apply-job-btn').forEach((el) => {
                 const jobId = el.dataset.jobId;
-                const job = visibleJobs.find((j) => j.id === jobId);
+                const job = visibleJobs.find((j) => idsMatch(j.id, jobId));
                 const open = () => openApplyModalForJob(job);
                 el.addEventListener('click', (e) => {
                     if (e.target.classList.contains('apply-job-btn')) {
@@ -1634,26 +1641,28 @@ function openApplicantsModal(jobId, jobTitle) {
         });
 }
 
-function renderEmployerJobListings() {
+async function renderEmployerJobListings() {
     const container = document.getElementById('employerJobList');
     if (!container) return;
 
     container.innerHTML = '<p class="empty-state-inline">Loading listings...</p>';
 
-    jobsAPI
-        .search()
-        .then((jobs) => {
-            const list = normalizeList(jobs);
-            if (list.length === 0) {
-                container.innerHTML = '<p class="empty-state-inline">No listings yet.</p>';
-                window._employerPrimaryJobId = null;
-                return;
-            }
+    try {
+        const [profile, jobs] = await Promise.all([profileAPI.getMe(), jobsAPI.search()]);
+        const companyId = profile?.id ?? null;
+        const list = normalizeList(jobs).filter(
+            (job) => !companyId || idsMatch(job.companyId, companyId)
+        );
+        if (list.length === 0) {
+            container.innerHTML = '<p class="empty-state-inline">No listings yet.</p>';
+            window._employerPrimaryJobId = null;
+            return;
+        }
 
-            window._employerPrimaryJobId = list[0].id;
-            container.innerHTML = list
-                .map(
-                    (job) => `
+        window._employerPrimaryJobId = list[0].id;
+        container.innerHTML = list
+            .map(
+                (job) => `
                 <div class="application-item" data-job-id="${job.id}">
                     <strong>${escapeHtml(job.title || 'Untitled')}</strong>
                     <p>${escapeHtml(job.workMode || '')} ${job.locationName ? "·" : ""} ${escapeHtml(job.locationName || '')}</p>
@@ -1664,42 +1673,41 @@ function renderEmployerJobListings() {
                     </div>
                 </div>
             `
-                )
-                .join('');
+            )
+            .join('');
 
-            container.querySelectorAll('.view-applicants-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    openApplicantsModal(btn.dataset.jobId, btn.dataset.jobTitle);
-                });
+        container.querySelectorAll('.view-applicants-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                openApplicantsModal(btn.dataset.jobId, btn.dataset.jobTitle);
             });
-
-            container.querySelectorAll('.select-job-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    window._employerPrimaryJobId = btn.dataset.jobId;
-                    showToast('Showing candidate matches for this job.');
-                    renderCandidatesGrid();
-                });
-            });
-
-            container.querySelectorAll('.delete-job-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const jobId = btn.dataset.jobId;
-                    if (!jobId || !confirm('Deactivate this job listing?')) return;
-                    jobsAPI
-                        .delete(jobId)
-                        .then(() => {
-                            showToast('Job deactivated.');
-                            renderEmployerJobListings();
-                        })
-                        .catch((err) => showErrorModal('Delete Failed', err.message));
-                });
-            });
-
-            renderCandidatesGrid();
-        })
-        .catch(() => {
-            container.innerHTML = '<p class="empty-state-inline">Unable to load job listings.</p>';
         });
+
+        container.querySelectorAll('.select-job-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                window._employerPrimaryJobId = btn.dataset.jobId;
+                showToast('Showing candidate matches for this job.');
+                renderCandidatesGrid();
+            });
+        });
+
+        container.querySelectorAll('.delete-job-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const jobId = btn.dataset.jobId;
+                if (!jobId || !confirm('Deactivate this job listing?')) return;
+                jobsAPI
+                    .delete(jobId)
+                    .then(() => {
+                        showToast('Job deactivated.');
+                        renderEmployerJobListings();
+                    })
+                    .catch((err) => showErrorModal('Delete Failed', err.message));
+            });
+        });
+
+        renderCandidatesGrid();
+    } catch {
+        container.innerHTML = '<p class="empty-state-inline">Unable to load job listings.</p>';
+    }
 }
 
 function renderCandidatesGrid() {

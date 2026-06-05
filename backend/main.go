@@ -22,6 +22,10 @@ const defaultPort = "8080"
 func newRouter(srv *handlers.Server, authSvc *auth.Service, uploadDir string) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
+	router.Use(func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		c.Next()
+	})
 
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})

@@ -171,11 +171,13 @@ func TestToAPIJob(t *testing.T) {
 		lat := 37.7749
 		lng := -122.4194
 		locName := "San Francisco, CA"
+		companyName := "Acme Corp"
 		distance := 10
 
 		row := store.JobRow{
 			ID:                jobID,
 			CompanyID:         companyID,
+			CompanyName:       &companyName,
 			StandardTitleID:   &stdTitleID,
 			Title:             "Software Engineer",
 			Description:       "Build cool stuff",
@@ -194,6 +196,7 @@ func TestToAPIJob(t *testing.T) {
 		out := toAPIJob(row)
 		assert.Equal(t, openapi_types.UUID(jobID), *out.Id)
 		assert.Equal(t, openapi_types.UUID(companyID), *out.CompanyId)
+		assert.Equal(t, "Acme Corp", *out.CompanyName)
 		assert.Equal(t, 42, *out.StandardTitleId)
 		assert.Equal(t, "Software Engineer", *out.Title)
 		assert.Equal(t, "Build cool stuff", *out.Description)

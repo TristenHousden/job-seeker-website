@@ -142,6 +142,7 @@ func toAPIJob(r store.JobRow) api.JobResponse {
 	out := api.JobResponse{
 		Id:                &id,
 		CompanyId:         &cid,
+		CompanyName:       r.CompanyName,
 		StandardTitleId:   r.StandardTitleID,
 		Title:             &r.Title,
 		Description:       &r.Description,
