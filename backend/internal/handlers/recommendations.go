@@ -2,7 +2,7 @@ package handlers
 
 const (
 	freeRecommendationsLimit      = 10
-	premiumRecommendationsDefault = 50
+	premiumRecommendationsDefault = 200
 )
 
 // recommendationLimit returns the SQL LIMIT for recommendation queries.
