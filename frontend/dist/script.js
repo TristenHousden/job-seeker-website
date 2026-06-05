@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = '/api';
 
 const PAGE_HREF = {
     landing: 'landing.html',
@@ -57,19 +57,32 @@ function getCurrentPageKey() {
 }
 
 function getAuthToken() {
-    return localStorage.getItem('authToken');
+    const token = localStorage.getItem('authToken');
+    if (!token || token === 'null' || token === 'undefined') {
+        return null;
+    }
+    return token;
 }
 
 function clearSession() {
     localStorage.removeItem('authToken');
     localStorage.removeItem('refreshToken');
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('userType');
+    localStorage.removeItem('candidateProfile');
+    localStorage.removeItem('employerProfile');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('userEmail');
+    localStorage.removeItem('membership');
+    localStorage.removeItem('membershipExpiry');
+    localStorage.removeItem('redirectAfterSignIn');
     currentUser = null;
     userType = null;
 }
 
 async function tryRefreshToken() {
     const refreshToken = localStorage.getItem('refreshToken');
-    if (!refreshToken) {
+    if (!refreshToken || refreshToken === 'null' || refreshToken === 'undefined') {
         return false;
     }
 
@@ -112,7 +125,8 @@ async function apiCall(endpoint, options = {}, allowRetry = true) {
 
     const response = await fetch(url, {
         ...options,
-        headers
+        headers,
+        cache: 'no-store'
     });
 
     if (response.status === 204) {
@@ -299,16 +313,37 @@ async function syncMembershipStatus() {
 }
 
 function saveToLocalStorage() {
-    localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    localStorage.setItem('userType', userType);
+    if (currentUser) {
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    } else {
+        localStorage.removeItem('currentUser');
+    }
+    if (userType) {
+        localStorage.setItem('userType', userType);
+    } else {
+        localStorage.removeItem('userType');
+    }
 }
 
 function loadFromLocalStorage() {
     const user = localStorage.getItem('currentUser');
     const type = localStorage.getItem('userType');
 
-    if (user) currentUser = JSON.parse(user);
-    if (type) userType = type;
+    if (user && user !== 'null' && user !== 'undefined') {
+        try {
+            currentUser = JSON.parse(user);
+        } catch {
+            currentUser = null;
+        }
+    } else {
+        currentUser = null;
+    }
+    
+    if (type && type !== 'null' && type !== 'undefined') {
+        userType = type;
+    } else {
+        userType = null;
+    }
 }
 
 async function fetchUserRole() {
@@ -333,7 +368,8 @@ async function fetchUserRole() {
         saveToLocalStorage();
         return userType;
     } catch {
-        return userType;
+        clearSession();
+        return null;
     }
 }
 
@@ -348,7 +384,14 @@ async function ensureAuth(expectedRole) {
         await fetchUserRole();
     }
 
-    if (expectedRole && userType && userType !== expectedRole) {
+    if (!userType) {
+        alert("Your account is authenticated, but no profile was found. Please register a new account with a different email, or run 'docker compose down -v' to reset the database.");
+        clearSession();
+        window.location.href = 'landing.html';
+        return false;
+    }
+
+    if (expectedRole && userType !== expectedRole) {
         window.location.href = PAGE_HREF[userType === 'employer' ? 'employer-dashboard' : 'candidate-dashboard'];
         return false;
     }
@@ -359,6 +402,11 @@ async function ensureAuth(expectedRole) {
 function normalizeList(data) {
     if (!data) return [];
     return Array.isArray(data) ? data : [];
+}
+
+function idsMatch(a, b) {
+    if (a == null || b == null) return false;
+    return String(a).toLowerCase() === String(b).toLowerCase();
 }
 
 const PAGE_INIT = {
@@ -377,6 +425,14 @@ const PAGE_INIT = {
 
 document.addEventListener('DOMContentLoaded', async () => {
     loadFromLocalStorage();
+    if (getAuthToken()) {
+        const role = await fetchUserRole();
+        if (!role) {
+            clearSession();
+        }
+    } else {
+        clearSession();
+    }
     setupEventListeners();
 
     const page = getCurrentPageKey();
@@ -587,7 +643,11 @@ async function initLandingPage() {
 
     if (getAuthToken()) {
         const role = await fetchUserRole();
-        updateLandingAuthState(role);
+        if (!role) {
+            clearSession();
+        } else {
+            updateLandingAuthState(role);
+        }
     }
 
     const pageParams = new URLSearchParams(window.location.search);
@@ -1000,6 +1060,7 @@ async function initCandidateDashboardPage() {
 
     setupCandidateDashboardControls();
     setupCandidateJobTitleSearch();
+    await syncMembershipStatus();
     renderJobsGrid();
     renderApplications();
 }
@@ -1117,11 +1178,12 @@ function setupCandidateDashboardControls() {
         if (suggestions?.classList.contains('active')) return;
         const q = searchJobsInput?.value.trim();
         const keyword = searchLocationInput?.value.trim();
+        const oldFilters = window.jobFilters || {};
         window.jobFilters = {};
         if (q) window.jobFilters.q = q;
         if (keyword) window.jobFilters.keyword = keyword;
-        if (window.jobFilters.workMode) {
-            /* keep modal filter */
+        if (oldFilters.workMode) {
+            window.jobFilters.workMode = oldFilters.workMode;
         }
         renderJobsGrid();
     };
@@ -1159,8 +1221,16 @@ function setupCandidateDashboardControls() {
         window.jobFilters = window.jobFilters || {};
         const location = document.getElementById('filterLocation')?.value.trim();
         const workMode = document.getElementById('filterWorkMode')?.value;
-        if (location) window.jobFilters.keyword = location;
-        if (workMode) window.jobFilters.workMode = workMode;
+        if (location) {
+            window.jobFilters.keyword = location;
+        } else {
+            delete window.jobFilters.keyword;
+        }
+        if (workMode) {
+            window.jobFilters.workMode = workMode;
+        } else {
+            delete window.jobFilters.workMode;
+        }
         closeJobFilter();
         renderJobsGrid();
     });
@@ -1240,8 +1310,16 @@ function buildJobSearchParams() {
     const params = { ...(window.jobFilters || {}) };
     const q = document.getElementById('searchJobs')?.value.trim();
     const keyword = document.getElementById('searchLocation')?.value.trim();
-    if (q) params.q = q;
-    if (keyword) params.keyword = keyword;
+    if (q) {
+        params.q = q;
+    } else {
+        delete params.q;
+    }
+    if (keyword) {
+        params.keyword = keyword;
+    } else {
+        delete params.keyword;
+    }
     return params;
 }
 
@@ -1249,8 +1327,16 @@ function buildEmployerCandidateSearchParams() {
     const params = { ...(window.candidateFilters || {}) };
     const q = document.getElementById('searchCandidates')?.value.trim();
     const skills = document.getElementById('searchSkills')?.value.trim();
-    if (q) params.q = q;
-    if (skills) params.skills = skills;
+    if (q) {
+        params.q = q;
+    } else {
+        delete params.q;
+    }
+    if (skills) {
+        params.skills = skills;
+    } else {
+        delete params.skills;
+    }
     return params;
 }
 
@@ -1264,7 +1350,15 @@ function renderJobsGrid() {
 
     const params = buildJobSearchParams();
     const hasFilters = Object.keys(params).length > 0;
-    const fetcher = hasFilters ? jobsAPI.search(params) : jobsAPI.getRecommendations();
+    const fetcher = hasFilters
+        ? jobsAPI.search(params)
+        : jobsAPI.getRecommendations().then((jobs) => {
+              const list = normalizeList(jobs);
+              if (list.length > 0) {
+                  return list;
+              }
+              return jobsAPI.search({});
+          });
 
     fetcher
         .then((jobs) => {
@@ -1293,7 +1387,7 @@ function renderJobsGrid() {
 
             grid.querySelectorAll('.candidate-job-card, .apply-job-btn').forEach((el) => {
                 const jobId = el.dataset.jobId;
-                const job = visibleJobs.find((j) => j.id === jobId);
+                const job = visibleJobs.find((j) => idsMatch(j.id, jobId));
                 const open = () => openApplyModalForJob(job);
                 el.addEventListener('click', (e) => {
                     if (e.target.classList.contains('apply-job-btn')) {
@@ -1445,7 +1539,11 @@ function setupEmployerDashboardControls() {
     applyCandidateFiltersBtn?.addEventListener('click', () => {
         window.candidateFilters = window.candidateFilters || {};
         const skillsRaw = document.getElementById('candidateFilterSkills')?.value.trim();
-        if (skillsRaw) window.candidateFilters.skills = skillsRaw;
+        if (skillsRaw) {
+            window.candidateFilters.skills = skillsRaw;
+        } else {
+            delete window.candidateFilters.skills;
+        }
         window._candidateLocationFilter =
             document.getElementById('candidateFilterLocation')?.value.trim().toLowerCase() || '';
         closeCandidateFilter();
@@ -1557,26 +1655,28 @@ function openApplicantsModal(jobId, jobTitle) {
         });
 }
 
-function renderEmployerJobListings() {
+async function renderEmployerJobListings() {
     const container = document.getElementById('employerJobList');
     if (!container) return;
 
     container.innerHTML = '<p class="empty-state-inline">Loading listings...</p>';
 
-    jobsAPI
-        .search()
-        .then((jobs) => {
-            const list = normalizeList(jobs);
-            if (list.length === 0) {
-                container.innerHTML = '<p class="empty-state-inline">No listings yet.</p>';
-                window._employerPrimaryJobId = null;
-                return;
-            }
+    try {
+        const [profile, jobs] = await Promise.all([profileAPI.getMe(), jobsAPI.search()]);
+        const companyId = profile?.id ?? null;
+        const list = normalizeList(jobs).filter(
+            (job) => !companyId || idsMatch(job.companyId, companyId)
+        );
+        if (list.length === 0) {
+            container.innerHTML = '<p class="empty-state-inline">No listings yet.</p>';
+            window._employerPrimaryJobId = null;
+            return;
+        }
 
-            window._employerPrimaryJobId = list[0].id;
-            container.innerHTML = list
-                .map(
-                    (job) => `
+        window._employerPrimaryJobId = list[0].id;
+        container.innerHTML = list
+            .map(
+                (job) => `
                 <div class="application-item" data-job-id="${job.id}">
                     <strong>${escapeHtml(job.title || 'Untitled')}</strong>
                     <p>${escapeHtml(job.workMode || '')} ${job.locationName ? "·" : ""} ${escapeHtml(job.locationName || '')}</p>
@@ -1587,42 +1687,41 @@ function renderEmployerJobListings() {
                     </div>
                 </div>
             `
-                )
-                .join('');
+            )
+            .join('');
 
-            container.querySelectorAll('.view-applicants-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    openApplicantsModal(btn.dataset.jobId, btn.dataset.jobTitle);
-                });
+        container.querySelectorAll('.view-applicants-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                openApplicantsModal(btn.dataset.jobId, btn.dataset.jobTitle);
             });
-
-            container.querySelectorAll('.select-job-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    window._employerPrimaryJobId = btn.dataset.jobId;
-                    showToast('Showing candidate matches for this job.');
-                    renderCandidatesGrid();
-                });
-            });
-
-            container.querySelectorAll('.delete-job-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const jobId = btn.dataset.jobId;
-                    if (!jobId || !confirm('Deactivate this job listing?')) return;
-                    jobsAPI
-                        .delete(jobId)
-                        .then(() => {
-                            showToast('Job deactivated.');
-                            renderEmployerJobListings();
-                        })
-                        .catch((err) => showErrorModal('Delete Failed', err.message));
-                });
-            });
-
-            renderCandidatesGrid();
-        })
-        .catch(() => {
-            container.innerHTML = '<p class="empty-state-inline">Unable to load job listings.</p>';
         });
+
+        container.querySelectorAll('.select-job-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                window._employerPrimaryJobId = btn.dataset.jobId;
+                showToast('Showing candidate matches for this job.');
+                renderCandidatesGrid();
+            });
+        });
+
+        container.querySelectorAll('.delete-job-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const jobId = btn.dataset.jobId;
+                if (!jobId || !confirm('Deactivate this job listing?')) return;
+                jobsAPI
+                    .delete(jobId)
+                    .then(() => {
+                        showToast('Job deactivated.');
+                        renderEmployerJobListings();
+                    })
+                    .catch((err) => showErrorModal('Delete Failed', err.message));
+            });
+        });
+
+        renderCandidatesGrid();
+    } catch {
+        container.innerHTML = '<p class="empty-state-inline">Unable to load job listings.</p>';
+    }
 }
 
 function renderCandidatesGrid() {
@@ -1916,6 +2015,10 @@ function setupProfileEditHandlers(role) {
                     window._candidateProfile.yearsOfExperience = parseInt(value, 10) || 0;
                 } else {
                     window._candidateProfile[field] = value;
+                    if (field === 'locationName') {
+                        delete window._candidateProfile.latitude;
+                        delete window._candidateProfile.longitude;
+                    }
                 }
                 await profileAPI.updateCandidate(window._candidateProfile);
                 localStorage.setItem('candidateProfile', JSON.stringify(window._candidateProfile));

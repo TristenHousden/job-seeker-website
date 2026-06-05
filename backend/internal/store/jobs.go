@@ -11,9 +11,16 @@ import (
 	"github.com/pgvector/pgvector-go"
 )
 
+const jobSelectCore = `j.id, j.company_id, c.company_name, j.standard_title_id, j.title, j.description,
+		j.required_education, j.required_skills, j.years_of_experience, j.mode,
+		j.location_name, j.latitude::float8, j.longitude::float8, j.is_active, j.created_at`
+
+const jobJoinCompanies = `FROM jobs j LEFT JOIN companies c ON c.id = j.company_id`
+
 type JobRow struct {
 	ID                uuid.UUID
 	CompanyID         uuid.UUID
+	CompanyName       *string
 	StandardTitleID   *int
 	Title             string
 	Description       string
@@ -79,11 +86,7 @@ func (s *Store) JobOwnedByUser(ctx context.Context, jobID, userID uuid.UUID) (bo
 
 func (s *Store) GetJob(ctx context.Context, jobID uuid.UUID) (*JobRow, error) {
 	return s.scanJobRow(ctx,
-		`SELECT j.id, j.company_id, j.standard_title_id, j.title, j.description,
-		        j.required_education, j.required_skills, j.years_of_experience, j.mode,
-		        j.location_name, j.latitude::float8, j.longitude::float8, j.is_active, j.created_at,
-		        NULL::int
-		 FROM jobs j WHERE j.id = $1`, jobID)
+		`SELECT `+jobSelectCore+`, NULL::int `+jobJoinCompanies+` WHERE j.id = $1`, jobID)
 }
 
 func (s *Store) scanJobRow(ctx context.Context, query string, arg any) (*JobRow, error) {
@@ -91,7 +94,7 @@ func (s *Store) scanJobRow(ctx context.Context, query string, arg any) (*JobRow,
 	var lat, lng *float64
 	var dist *int
 	err := s.Pool.QueryRow(ctx, query, arg).Scan(
-		&r.ID, &r.CompanyID, &r.StandardTitleID, &r.Title, &r.Description,
+		&r.ID, &r.CompanyID, &r.CompanyName, &r.StandardTitleID, &r.Title, &r.Description,
 		&r.RequiredEducation, &r.RequiredSkills, &r.YearsOfExperience, &r.Mode,
 		&r.LocationName, &lat, &lng, &r.IsActive, &r.CreatedAt, &dist,
 	)
@@ -149,9 +152,7 @@ func (s *Store) SearchJobs(ctx context.Context, p JobSearchParams) ([]JobRow, er
 	args := []any{}
 	n := 1
 
-	b.WriteString(`SELECT j.id, j.company_id, j.standard_title_id, j.title, j.description,
-		j.required_education, j.required_skills, j.years_of_experience, j.mode,
-		j.location_name, j.latitude::float8, j.longitude::float8, j.is_active, j.created_at`)
+	b.WriteString(`SELECT ` + jobSelectCore)
 
 	useGeo := p.Lat != nil && p.Lng != nil
 	if useGeo {
@@ -162,7 +163,7 @@ func (s *Store) SearchJobs(ctx context.Context, p JobSearchParams) ([]JobRow, er
 		b.WriteString(`, NULL::int`)
 	}
 
-	b.WriteString(` FROM jobs j WHERE `)
+	b.WriteString(` ` + jobJoinCompanies + ` WHERE `)
 	b.WriteString(activeJobSQL)
 
 	if p.TitleVector != nil {
@@ -225,7 +226,7 @@ func scanJobRows(rows pgx.Rows) ([]JobRow, error) {
 		var lat, lng *float64
 		var dist *int
 		if err := rows.Scan(
-			&r.ID, &r.CompanyID, &r.StandardTitleID, &r.Title, &r.Description,
+			&r.ID, &r.CompanyID, &r.CompanyName, &r.StandardTitleID, &r.Title, &r.Description,
 			&r.RequiredEducation, &r.RequiredSkills, &r.YearsOfExperience, &r.Mode,
 			&r.LocationName, &lat, &lng, &r.IsActive, &r.CreatedAt, &dist,
 		); err != nil {
@@ -240,11 +241,7 @@ func scanJobRows(rows pgx.Rows) ([]JobRow, error) {
 
 func (s *Store) RecommendJobsForCandidate(ctx context.Context, userID uuid.UUID, limit int) ([]JobRow, error) {
 	rows, err := s.Pool.Query(ctx,
-		`SELECT j.id, j.company_id, j.standard_title_id, j.title, j.description,
-		        j.required_education, j.required_skills, j.years_of_experience, j.mode,
-		        j.location_name, j.latitude::float8, j.longitude::float8, j.is_active, j.created_at,
-		        NULL::int
-		 FROM jobs j
+		`SELECT `+jobSelectCore+`, NULL::int `+jobJoinCompanies+`
 		 CROSS JOIN (
 		   SELECT profile_embedding FROM candidate_profiles WHERE user_id = $1
 		 ) cp
@@ -252,6 +249,22 @@ func (s *Store) RecommendJobsForCandidate(ctx context.Context, userID uuid.UUID,
 		 ORDER BY j.job_embedding <=> cp.profile_embedding
 		 LIMIT $2`,
 		userID, limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanJobRows(rows)
+}
+
+// ListRecentActiveJobs returns active jobs ordered by newest first (browse fallback).
+func (s *Store) ListRecentActiveJobs(ctx context.Context, limit int) ([]JobRow, error) {
+	rows, err := s.Pool.Query(ctx,
+		`SELECT `+jobSelectCore+`, NULL::int `+jobJoinCompanies+`
+		 WHERE `+activeJobSQL+`
+		 ORDER BY j.created_at DESC
+		 LIMIT $1`,
+		limit,
 	)
 	if err != nil {
 		return nil, err

@@ -19,9 +19,13 @@ import (
 
 const defaultPort = "8080"
 
-func newRouter(srv *handlers.Server, authSvc *auth.Service) *gin.Engine {
+func newRouter(srv *handlers.Server, authSvc *auth.Service, uploadDir string) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
+	router.Use(func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		c.Next()
+	})
 
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
@@ -33,6 +37,8 @@ func newRouter(srv *handlers.Server, authSvc *auth.Service) *gin.Engine {
 			"version": "1.0.0",
 		})
 	})
+
+	router.Static("/uploads/resumes", uploadDir)
 
 	authMW := auth.Middleware(authSvc)
 	api.RegisterHandlersWithOptions(router, srv, api.GinServerOptions{
@@ -80,7 +86,7 @@ func main() {
 
 	st := store.New(pool)
 	srv := handlers.NewServer(st, authSvc, embed, geo, uploadDir)
-	router := newRouter(srv, authSvc)
+	router := newRouter(srv, authSvc, uploadDir)
 
 	addr := fmt.Sprintf(":%s", port)
 	log.Printf("starting server on %s", addr)

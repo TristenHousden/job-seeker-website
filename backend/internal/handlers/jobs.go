@@ -152,6 +152,13 @@ func (h *Server) GetJobsRecommendations(c *gin.Context, params api.GetJobsRecomm
 		return
 	}
 	if len(rows) == 0 {
+		rows, err = h.store.ListRecentActiveJobs(ctx, limit)
+		if err != nil {
+			httputil.Error(c, http.StatusInternalServerError, "internal_error", err.Error())
+			return
+		}
+	}
+	if len(rows) == 0 {
 		httputil.NoContent(c)
 		return
 	}

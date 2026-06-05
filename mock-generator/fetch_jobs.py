@@ -22,13 +22,17 @@ class Coordinates:
         )
 
 class Job:
-    def __init__(self, name, edu, work, addr, coords, prefix):
+    def __init__(self, name, edu, work, addr, coords, prefix, title, description, skills, years):
         self.name = name
         self.education_level = edu
         self.work_mode = work
         self.address = addr
         self.coordinates = coords
         self.prefix = prefix
+        self.title = title
+        self.description = description
+        self.skills = skills
+        self.years = years
 
     def to_dict(self):
         return {
@@ -37,7 +41,11 @@ class Job:
             "work_mode": self.work_mode,
             "address": self.address,
             "coordinates": self.coordinates.to_dict(),
-            "prefix": self.prefix
+            "prefix": self.prefix,
+            "title": self.title,
+            "description": self.description,
+            "required_skills": self.skills,
+            "years_of_experience": self.years,
         }
 
 def encode_to_json(data):
@@ -91,11 +99,11 @@ def main():
         "PhD"
     ]
 
-    # picked at random
+    # Must match Postgres work_mode enum (see db/init/01-schema.sql)
     work_mode = [
-        "On-Site",
+        "On-site",
         "Remote",
-        "Hybrid"
+        "Hybrid",
     ]
 
     # we will use a while loop in order to ensure there are N entries
@@ -113,15 +121,24 @@ def main():
         job_address = job_address + ", " + city
 
         job_prefix = prefixes[random.randint(0, len(prefixes) - 1)]
+        job_role = fake.job()
+        job_title = f"{job_prefix} {job_role}".strip()
+        job_description = fake.paragraph(nb_sentences=4)
+        job_skills = [fake.word().capitalize() for _ in range(3)]
+        job_years = random.randint(0, 10)
 
-        data[fake.name()] = Job(
+        data[f"{job_company_name}-{job_title}"] = Job(
             job_company_name,
             job_required_edu,
             job_work_mode,
             job_address,
             job_coordinates,
-            job_prefix
-        );
+            job_prefix,
+            job_title,
+            job_description,
+            job_skills,
+            job_years,
+        )
 
         # NOTE: business ID is from a list(json)
         # NOTE: required skills is apart of an array

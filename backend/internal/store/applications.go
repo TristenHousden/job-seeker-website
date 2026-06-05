@@ -77,11 +77,10 @@ type ApplicationWithJob struct {
 func (s *Store) ListApplicationsForCandidate(ctx context.Context, candidateID uuid.UUID) ([]ApplicationWithJob, error) {
 	rows, err := s.Pool.Query(ctx,
 		`SELECT a.id, a.job_id, a.candidate_id, a.status, a.created_at, a.updated_at,
-		        j.id, j.company_id, j.standard_title_id, j.title, j.description,
-		        j.required_education, j.required_skills, j.years_of_experience, j.mode,
-		        j.location_name, j.latitude::float8, j.longitude::float8, j.is_active, j.created_at
+		        `+jobSelectCore+`
 		 FROM applications a
 		 JOIN jobs j ON j.id = a.job_id
+		 LEFT JOIN companies c ON c.id = j.company_id
 		 WHERE a.candidate_id = $1
 		 ORDER BY a.created_at DESC`,
 		candidateID,
@@ -98,7 +97,7 @@ func (s *Store) ListApplicationsForCandidate(ctx context.Context, candidateID uu
 		if err := rows.Scan(
 			&aw.Application.ID, &aw.Application.JobID, &aw.Application.CandidateID,
 			&aw.Application.Status, &aw.Application.CreatedAt, &aw.Application.UpdatedAt,
-			&aw.Job.ID, &aw.Job.CompanyID, &aw.Job.StandardTitleID, &aw.Job.Title, &aw.Job.Description,
+			&aw.Job.ID, &aw.Job.CompanyID, &aw.Job.CompanyName, &aw.Job.StandardTitleID, &aw.Job.Title, &aw.Job.Description,
 			&aw.Job.RequiredEducation, &aw.Job.RequiredSkills, &aw.Job.YearsOfExperience, &aw.Job.Mode,
 			&aw.Job.LocationName, &lat, &lng, &aw.Job.IsActive, &aw.Job.CreatedAt,
 		); err != nil {

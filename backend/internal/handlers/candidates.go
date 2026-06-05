@@ -62,8 +62,8 @@ func (h *Server) GetCandidatesRecommendationsJobId(c *gin.Context, jobId openapi
 	jid := uuid.UUID(jobId)
 	ctx := c.Request.Context()
 
-	exists, err := h.store.JobExists(ctx, jid)
-	if err != nil || !exists {
+	active, err := h.store.JobExistsActive(ctx, jid)
+	if err != nil || !active {
 		httputil.NotFound(c, "Job posting not found")
 		return
 	}

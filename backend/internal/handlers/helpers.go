@@ -3,7 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"log"
 	"strings"
 
 	"job-seeker-api/internal/api"
@@ -38,11 +38,13 @@ func (h *Server) resolveCoords(ctx context.Context, locationName *string, lat, l
 		return nil, nil, nil
 	}
 	if h.geo == nil {
-		return nil, nil, fmt.Errorf("geocoding not configured")
+		log.Printf("Warning: geocoding not configured (missing GEOAPIFY_API_KEY). Location %q will not have coordinates.", *locationName)
+		return nil, nil, nil
 	}
 	la, ln, err := h.geo.Geocode(ctx, *locationName)
 	if err != nil {
-		return nil, nil, err
+		log.Printf("Warning: geocoding failed for %q: %v. Storing profile/job without coordinates.", *locationName, err)
+		return nil, nil, nil
 	}
 	return &la, &ln, nil
 }
@@ -140,6 +142,7 @@ func toAPIJob(r store.JobRow) api.JobResponse {
 	out := api.JobResponse{
 		Id:                &id,
 		CompanyId:         &cid,
+		CompanyName:       r.CompanyName,
 		StandardTitleId:   r.StandardTitleID,
 		Title:             &r.Title,
 		Description:       &r.Description,
