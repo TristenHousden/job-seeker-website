@@ -1161,6 +1161,43 @@ body.employer-theme .stats-card {
     width: 100%;
     max-width: 100%;
     gap: 0;
+    position: relative;
+}
+
+.suggestions-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    z-index: 1000;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.suggestions-dropdown.active {
+    display: block;
+}
+
+.suggestion-item {
+    padding: 0.6rem 1rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: #1f2937;
+}
+
+.suggestion-item:hover,
+.suggestion-item.highlighted {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.suggestion-item + .suggestion-item {
+    border-top: 1px solid #f3f4f6;
 }
 
 .candidate-search-form .search-input {

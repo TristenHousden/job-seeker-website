@@ -999,8 +999,112 @@ async function initCandidateDashboardPage() {
         .catch(() => { });
 
     setupCandidateDashboardControls();
+    setupCandidateJobTitleSearch();
     renderJobsGrid();
     renderApplications();
+}
+
+function setupCandidateJobTitleSearch() {
+    const searchInput = document.getElementById('searchJobs');
+    if (!searchInput) return;
+
+    let container = document.getElementById('job-title-suggestions');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'job-title-suggestions';
+        container.className = 'suggestions-dropdown';
+        searchInput.parentElement?.appendChild(container);
+    }
+
+    let debounceTimer;
+    let selectedIndex = -1;
+    let currentResults = [];
+
+    const hideSuggestions = () => {
+        container.classList.remove('active');
+        selectedIndex = -1;
+        currentResults = [];
+    };
+
+    const renderSuggestions = (titles) => {
+        currentResults = titles;
+        if (titles.length === 0) {
+            hideSuggestions();
+            return;
+        }
+        container.innerHTML = titles
+            .map(
+                (t, i) =>
+                    `<div class="suggestion-item" data-index="${i}" data-title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</div>`
+            )
+            .join('');
+        container.classList.add('active');
+        selectedIndex = -1;
+    };
+
+    searchInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        const q = searchInput.value.trim();
+        if (q.length < 2) {
+            hideSuggestions();
+            return;
+        }
+        debounceTimer = setTimeout(() => {
+            titlesAPI
+                .search(q)
+                .then((titles) => {
+                    const list = normalizeList(titles);
+                    renderSuggestions(list);
+                })
+                .catch(() => {
+                    hideSuggestions();
+                });
+        }, 300);
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+        const items = container.querySelectorAll('.suggestion-item');
+        if (items.length === 0) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === selectedIndex));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            selectedIndex = Math.max(selectedIndex - 1, -1);
+            items.forEach((el, i) => el.classList.toggle('highlighted', i === selectedIndex));
+        } else if (e.key === 'Enter' && selectedIndex >= 0) {
+            e.preventDefault();
+            const selected = currentResults[selectedIndex];
+            if (selected) {
+                searchInput.value = selected.title;
+                hideSuggestions();
+                const searchBtn = document.querySelector('.candidate-search-form .search-btn');
+                searchBtn?.click();
+            }
+        } else if (e.key === 'Escape') {
+            hideSuggestions();
+        }
+    });
+
+    container.addEventListener('click', (e) => {
+        const item = e.target.closest('.suggestion-item');
+        if (!item) return;
+        const title = item.dataset.title;
+        if (title) {
+            searchInput.value = title;
+            hideSuggestions();
+            const searchBtn = document.querySelector('.candidate-search-form .search-btn');
+            searchBtn?.click();
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!container.contains(e.target) && e.target !== searchInput) {
+            hideSuggestions();
+        }
+    });
 }
 
 function setupCandidateDashboardControls() {
@@ -1009,6 +1113,8 @@ function setupCandidateDashboardControls() {
     const searchJobsButton = document.querySelector('.candidate-search-form .search-btn');
 
     const runSearch = () => {
+        const suggestions = document.getElementById('job-title-suggestions');
+        if (suggestions?.classList.contains('active')) return;
         const q = searchJobsInput?.value.trim();
         const keyword = searchLocationInput?.value.trim();
         window.jobFilters = {};

@@ -4,10 +4,10 @@ Generate db/init/02-seed.sql with real 384-d embeddings for titles in db/joblist
 
 Prerequisites:
   - LM Studio (or any OpenAI-compatible server) serving the same model as the backend:
-    KnightsAnalytics/all-MiniLM-L6-v2 (384 dimensions, sentence-transformers style).
+    all-MiniLM-L6-v2 (384 dimensions, sentence-transformers style).
 
 Usage (LM Studio default local port):
-  export EMBEDDING_MODEL="your-model-id-from-lm-studio"  # required: Server tab shows the id
+  export EMBEDDING_MODEL="all-minilm-l6-v2"  # shown on LM Studio Server tab
   python3 db/scripts/generate_title_seed_sql.py
 
 Optional:
@@ -33,8 +33,9 @@ from pathlib import Path
 DIMENSIONS = 384
 MAX_INPUT_RUNES = 120
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-JOBLIST = REPO_ROOT / "db" / "joblist.txt"
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parents[1]
+JOBLIST = SCRIPT_DIR / "joblist.txt"
 OUT_SQL = REPO_ROOT / "db" / "init" / "02-seed.sql"
 
 
@@ -181,7 +182,7 @@ def main() -> int:
     )
     ap.add_argument(
         "--model",
-        default=os.environ.get("EMBEDDING_MODEL", ""),
+        default=os.environ.get("EMBEDDING_MODEL", "all-minilm-l6-v2"),
         help="Model id as shown in LM Studio (or set EMBEDDING_MODEL)",
     )
     ap.add_argument(
