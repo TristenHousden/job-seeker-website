@@ -313,6 +313,7 @@ type JobRequestWorkMode string
 // JobResponse defines model for JobResponse.
 type JobResponse struct {
 	CompanyId   *openapi_types.UUID `json:"companyId,omitempty"`
+	CompanyName *string             `json:"companyName,omitempty"`
 	CreatedAt   *time.Time          `json:"createdAt,omitempty"`
 	Description *string             `json:"description,omitempty"`
 

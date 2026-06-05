@@ -163,6 +163,7 @@ components:
       properties:
         id: { type: string, format: uuid, readOnly: true }
         companyId: { type: string, format: uuid, readOnly: true }
+        companyName: { type: string, readOnly: true }
         title: { type: string }
         standardTitleId: { type: integer }
         description: { type: string }

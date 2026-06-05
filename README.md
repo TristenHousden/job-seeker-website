@@ -177,13 +177,16 @@ cd backend && go test -v ./internal/handlers
 
 ## Mock Data Generation
 
-Synthetic job listings can be generated using the Python script in `mock-generator/`:
+Synthetic job listings can be generated and seeded into Postgres from `mock-generator/`:
 
 ```bash
-cd mock-generator && pip install faker && python fetch_jobs.py
+cd mock-generator
+pip install -r requirements.txt
+python fetch_jobs.py    # writes output.json
+python seed_jobs.py       # imports employers + jobs into the database
 ```
 
-Output is written to `mock-generator/output.json`.
+Use `python seed_jobs.py --reset` to remove prior mock employer accounts before re-importing. Mock logins use `employer-<company-slug>@mock.job-seeker.test` with password `MockSeed123!` (see `mock-generator/README.md`).
 
 ---
 

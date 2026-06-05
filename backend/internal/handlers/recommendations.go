@@ -2,11 +2,11 @@ package handlers
 
 const (
 	freeRecommendationsLimit      = 10
-	premiumRecommendationsDefault = 200
+	premiumRecommendationsDefault = 50
 )
 
 // recommendationLimit returns the SQL LIMIT for recommendation queries.
-// Free users always get 10. Premium users default to 200; an explicit limit is honored as-is.
+// Free users always get 10. Premium users default to 50; an explicit limit is honored as-is.
 func recommendationLimit(isPremium bool, requested *int) (int, bool) {
 	if !isPremium {
 		return freeRecommendationsLimit, true

@@ -41,6 +41,12 @@ func (h *Server) GetJobs(c *gin.Context, params api.GetJobsParams) {
 		la, ln := float64(*params.Lat), float64(*params.Lng)
 		search.Lat, search.Lng = &la, &ln
 	}
+	limit := 50
+	if params.Limit != nil && *params.Limit > 0 {
+		limit = *params.Limit
+	}
+	search.Limit = &limit
+
 	rows, err := h.store.SearchJobs(ctx, search)
 	if err != nil {
 		httputil.Error(c, http.StatusInternalServerError, "internal_error", err.Error())
@@ -150,6 +156,13 @@ func (h *Server) GetJobsRecommendations(c *gin.Context, params api.GetJobsRecomm
 	if err != nil {
 		httputil.Error(c, http.StatusInternalServerError, "internal_error", err.Error())
 		return
+	}
+	if len(rows) == 0 {
+		rows, err = h.store.ListRecentActiveJobs(ctx, limit)
+		if err != nil {
+			httputil.Error(c, http.StatusInternalServerError, "internal_error", err.Error())
+			return
+		}
 	}
 	if len(rows) == 0 {
 		httputil.NoContent(c)
