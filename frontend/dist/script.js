@@ -63,6 +63,12 @@ function getAuthToken() {
 function clearSession() {
     localStorage.removeItem('authToken');
     localStorage.removeItem('refreshToken');
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('userType');
+    localStorage.removeItem('candidateProfile');
+    localStorage.removeItem('employerProfile');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('userEmail');
     currentUser = null;
     userType = null;
 }
@@ -299,16 +305,37 @@ async function syncMembershipStatus() {
 }
 
 function saveToLocalStorage() {
-    localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    localStorage.setItem('userType', userType);
+    if (currentUser) {
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    } else {
+        localStorage.removeItem('currentUser');
+    }
+    if (userType) {
+        localStorage.setItem('userType', userType);
+    } else {
+        localStorage.removeItem('userType');
+    }
 }
 
 function loadFromLocalStorage() {
     const user = localStorage.getItem('currentUser');
     const type = localStorage.getItem('userType');
 
-    if (user) currentUser = JSON.parse(user);
-    if (type) userType = type;
+    if (user && user !== 'null') {
+        try {
+            currentUser = JSON.parse(user);
+        } catch {
+            currentUser = null;
+        }
+    } else {
+        currentUser = null;
+    }
+    
+    if (type && type !== 'null') {
+        userType = type;
+    } else {
+        userType = null;
+    }
 }
 
 async function fetchUserRole() {
