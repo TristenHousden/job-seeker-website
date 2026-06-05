@@ -438,6 +438,9 @@ type GetJobsParams struct {
 
 	// Radius Radius in KM for geo search
 	Radius *int `form:"radius,omitempty" json:"radius,omitempty"`
+
+	// Limit Max results to return. Free users are always capped at 10 (this parameter is ignored). Premium users default to 200 when omitted; may request a higher limit for more results.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // GetJobsParamsWorkMode defines parameters for GetJobs.

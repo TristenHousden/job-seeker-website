@@ -1177,11 +1177,11 @@ function setupCandidateDashboardControls() {
         const suggestions = document.getElementById('job-title-suggestions');
         if (suggestions?.classList.contains('active')) return;
         const q = searchJobsInput?.value.trim();
-        const keyword = searchLocationInput?.value.trim();
+        const location = searchLocationInput?.value.trim();
         const oldFilters = window.jobFilters || {};
         window.jobFilters = {};
         if (q) window.jobFilters.q = q;
-        if (keyword) window.jobFilters.keyword = keyword;
+        if (location) window.jobFilters.locationName = location;
         if (oldFilters.workMode) {
             window.jobFilters.workMode = oldFilters.workMode;
         }
@@ -1222,9 +1222,9 @@ function setupCandidateDashboardControls() {
         const location = document.getElementById('filterLocation')?.value.trim();
         const workMode = document.getElementById('filterWorkMode')?.value;
         if (location) {
-            window.jobFilters.keyword = location;
+            window.jobFilters.locationName = location;
         } else {
-            delete window.jobFilters.keyword;
+            delete window.jobFilters.locationName;
         }
         if (workMode) {
             window.jobFilters.workMode = workMode;
@@ -1309,16 +1309,16 @@ function openApplyModalForJob(job) {
 function buildJobSearchParams() {
     const params = { ...(window.jobFilters || {}) };
     const q = document.getElementById('searchJobs')?.value.trim();
-    const keyword = document.getElementById('searchLocation')?.value.trim();
+    const location = document.getElementById('searchLocation')?.value.trim();
     if (q) {
         params.q = q;
     } else {
         delete params.q;
     }
-    if (keyword) {
-        params.keyword = keyword;
+    if (location) {
+        params.locationName = location;
     } else {
-        delete params.keyword;
+        delete params.locationName;
     }
     return params;
 }

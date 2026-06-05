@@ -3,6 +3,8 @@ package handlers
 import (
 	"net/http"
 
+	"log"
+
 	"job-seeker-api/internal/api"
 	"job-seeker-api/internal/auth"
 	"job-seeker-api/internal/httputil"
@@ -40,6 +42,17 @@ func (h *Server) GetJobs(c *gin.Context, params api.GetJobsParams) {
 	if params.Lat != nil && params.Lng != nil {
 		la, ln := float64(*params.Lat), float64(*params.Lng)
 		search.Lat, search.Lng = &la, &ln
+	} else if locationName := c.Query("locationName"); locationName != "" {
+		la, ln, err := h.resolveCoords(ctx, &locationName, nil, nil)
+		if err == nil && la != nil && ln != nil {
+			log.Printf("Job search: geocoded %q to (%f, %f), using geo radius %dkm", locationName, *la, *ln, search.RadiusKm)
+			search.Lat, search.Lng = la, ln
+		} else {
+			log.Printf("Job search: geocoding failed for %q (err=%v), falling back to keyword", locationName, err)
+			if search.Keyword == nil || *search.Keyword == "" {
+				search.Keyword = &locationName
+			}
+		}
 	}
 	limit := 50
 	if params.Limit != nil && *params.Limit > 0 {

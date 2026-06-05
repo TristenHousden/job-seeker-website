@@ -41,6 +41,7 @@ func (c *Client) Geocode(ctx context.Context, locationName string) (lat, lng flo
 	q := u.Query()
 	q.Set("text", locationName)
 	q.Set("apiKey", c.apiKey)
+	q.Set("filter", "countrycode:au")
 	u.RawQuery = q.Encode()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
