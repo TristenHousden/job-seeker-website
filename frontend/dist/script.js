@@ -57,7 +57,11 @@ function getCurrentPageKey() {
 }
 
 function getAuthToken() {
-    return localStorage.getItem('authToken');
+    const token = localStorage.getItem('authToken');
+    if (!token || token === 'null' || token === 'undefined') {
+        return null;
+    }
+    return token;
 }
 
 function clearSession() {
@@ -75,7 +79,7 @@ function clearSession() {
 
 async function tryRefreshToken() {
     const refreshToken = localStorage.getItem('refreshToken');
-    if (!refreshToken) {
+    if (!refreshToken || refreshToken === 'null' || refreshToken === 'undefined') {
         return false;
     }
 
@@ -321,7 +325,7 @@ function loadFromLocalStorage() {
     const user = localStorage.getItem('currentUser');
     const type = localStorage.getItem('userType');
 
-    if (user && user !== 'null') {
+    if (user && user !== 'null' && user !== 'undefined') {
         try {
             currentUser = JSON.parse(user);
         } catch {
@@ -331,7 +335,7 @@ function loadFromLocalStorage() {
         currentUser = null;
     }
     
-    if (type && type !== 'null') {
+    if (type && type !== 'null' && type !== 'undefined') {
         userType = type;
     } else {
         userType = null;
@@ -375,7 +379,13 @@ async function ensureAuth(expectedRole) {
         await fetchUserRole();
     }
 
-    if (expectedRole && userType && userType !== expectedRole) {
+    if (!userType) {
+        localStorage.setItem('redirectAfterSignIn', getCurrentPageKey());
+        window.location.href = 'landing.html?open=signin';
+        return false;
+    }
+
+    if (expectedRole && userType !== expectedRole) {
         window.location.href = PAGE_HREF[userType === 'employer' ? 'employer-dashboard' : 'candidate-dashboard'];
         return false;
     }
@@ -404,6 +414,9 @@ const PAGE_INIT = {
 
 document.addEventListener('DOMContentLoaded', async () => {
     loadFromLocalStorage();
+    if (!getAuthToken()) {
+        clearSession();
+    }
     setupEventListeners();
 
     const page = getCurrentPageKey();
