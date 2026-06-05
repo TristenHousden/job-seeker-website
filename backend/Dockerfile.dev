@@ -1,8 +1,18 @@
-FROM golang:1.25-alpine
+FROM golang:1.26-alpine
+
 WORKDIR /app
 
 # Install Air for hot reloading
 RUN go install github.com/air-verse/air@latest
+
+# Download embedding model files
+RUN apk add --no-cache curl && \
+    mkdir -p /app/models/all-MiniLM-L6-v2 && \
+    curl -fSL "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/tokenizer.json" \
+      -o /app/models/all-MiniLM-L6-v2/tokenizer.json && \
+    curl -fSL "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/onnx/model.onnx" \
+      -o /app/models/all-MiniLM-L6-v2/model.onnx && \
+    apk del curl
 
 COPY go.mod go.sum ./
 RUN go mod download
