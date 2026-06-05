@@ -73,6 +73,9 @@ function clearSession() {
     localStorage.removeItem('employerProfile');
     localStorage.removeItem('userName');
     localStorage.removeItem('userEmail');
+    localStorage.removeItem('membership');
+    localStorage.removeItem('membershipExpiry');
+    localStorage.removeItem('redirectAfterSignIn');
     currentUser = null;
     userType = null;
 }
