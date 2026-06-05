@@ -1,12 +1,26 @@
 # Intelligent Talent Matching API
 
+**Hosted API:** [https://tristenhousden.github.io/job-seeker-website/](https://tristenhousden.github.io/job-seeker-website/)
+
+## Developers
+
+| Name | Student Number |
+| :--- | :--- |
+| Tristen Housden | 8659965 |
+| Tyler Ware | 8781047 |
+| Huy Hoang Mai | 8258562 |
+| Kevin Phan | 8679721 |
+| James Blackley | 8772824 |
+
+---
+
 A containerized full-stack web application for job searching and talent matching with AI-powered semantic search, fuzzy title search, and geolocation-based job discovery.
 
 ## Tech Stack
 
 | Layer | Technology |
 | :--- | :--- |
-| **Frontend** | React + Vite + TypeScript (served via Nginx) |
+| **Frontend** | HTML, CSS, JavaScript (served statically by Nginx) |
 | **Backend** | Go (Golang), Gin framework, oapi-codegen |
 | **Database** | PostgreSQL 16 + pgvector + pg_trgm + earthdistance |
 | **Geocoding** | Geoapify API |
@@ -23,7 +37,7 @@ Only one tool is needed on your host machine:
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine + Docker Compose)
 
-*(You do not strictly need Node.js or Go installed on your host — they run inside containers!)*
+*(You do not strictly need Go installed on your host — it runs inside a container!)*
 
 ---
 
@@ -78,9 +92,7 @@ Nginx handles routing everything on port 8000.
 │   ├── init/               # Schema & seed SQL (01-schema, 02-seed, 03-sessions)
 │   └── scripts/            # Utility scripts for seed data generation
 ├── frontend/
-│   ├── dist/               # Pre-built static assets (served by Nginx)
-│   ├── Dockerfile.dev      # Dev container with Vite HMR
-│   └── vite.config.ts      # Vite configuration
+│   └── dist/               # Static HTML/CSS/JS assets (served by Nginx)
 ├── mock-generator/         # Python script for synthetic job data
 ├── nginx/
 │   └── nginx.conf          # Reverse proxy configuration
@@ -93,9 +105,9 @@ Nginx handles routing everything on port 8000.
 
 ## Development Workflow
 
-### Frontend (React + Vite with HMR)
+### Frontend (Static HTML/CSS/JS)
 
-Edit files in `frontend/src/`. Vite pushes updates to your browser instantly via WebSockets (proxied through Nginx).
+Edit files in `frontend/dist/` and refresh your browser. Nginx serves the static assets directly.
 
 ### Backend (Go with Air live-reload)
 
@@ -106,7 +118,7 @@ Edit any `.go` file in `backend/`. Air detects saves, recompiles, and restarts t
 | Service | Container Port | Host Port | Notes |
 | :--- | :--- | :--- | :--- |
 | **Nginx** | 80 | `8000` | Main entry point |
-| **Frontend (Vite)** | 5173 | `5173` | Dev server with HMR |
+| **Frontend** | — | — | Served directly by Nginx from `frontend/dist/` |
 | **Backend (Go)** | 8080 | *(internal)* | Via Nginx at `/api/` |
 | **Postgres** | 5432 | `5432` | DB with pgvector |
 
@@ -177,6 +189,5 @@ Output is written to `mock-generator/output.json`.
 
 ## Troubleshooting
 
-- **Frontend isn't hot-reloading:** Ensure `CHOKIDAR_USEPOLLING=true` is in your Docker Compose file and `vite.config.ts` includes `server: { watch: { usePolling: true } }`. Required for Docker on Windows/WSL or macOS.
 - **Backend says `command not found: air`:** Ensure the Go Dockerfile runs `go install github.com/air-verse/air@latest` and `$GOPATH/bin` is in the container's `PATH` (standard in Go images).
 - **Changes to `nginx.conf` aren't showing up:** Restart the Nginx container: `docker compose restart nginx`.
