@@ -46,7 +46,9 @@ python fetch_jobs.py
 python seed_jobs.py
 ```
 
-`fetch_jobs.py` writes `output.json` (50 entries). `seed_jobs.py` creates one mock employer account per company and inserts the job listings.
+`fetch_jobs.py` writes `output.json` (50 entries). `seed_jobs.py` creates one mock employer account per company, inserts the job listings, and copies each job's `standard_title_id` embedding into `job_embedding` so vector recommendations can match candidates.
+
+Re-run `python seed_jobs.py` after importing to backfill `job_embedding` on any jobs that were inserted before this step existed.
 
 To replace prior mock data before re-importing:
 

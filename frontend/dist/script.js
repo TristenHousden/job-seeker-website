@@ -1344,7 +1344,15 @@ function renderJobsGrid() {
 
     const params = buildJobSearchParams();
     const hasFilters = Object.keys(params).length > 0;
-    const fetcher = hasFilters ? jobsAPI.search(params) : jobsAPI.getRecommendations();
+    const fetcher = hasFilters
+        ? jobsAPI.search(params)
+        : jobsAPI.getRecommendations().then((jobs) => {
+              const list = normalizeList(jobs);
+              if (list.length > 0) {
+                  return list;
+              }
+              return jobsAPI.search({});
+          });
 
     fetcher
         .then((jobs) => {

@@ -257,6 +257,22 @@ func (s *Store) RecommendJobsForCandidate(ctx context.Context, userID uuid.UUID,
 	return scanJobRows(rows)
 }
 
+// ListRecentActiveJobs returns active jobs ordered by newest first (browse fallback).
+func (s *Store) ListRecentActiveJobs(ctx context.Context, limit int) ([]JobRow, error) {
+	rows, err := s.Pool.Query(ctx,
+		`SELECT `+jobSelectCore+`, NULL::int `+jobJoinCompanies+`
+		 WHERE `+activeJobSQL+`
+		 ORDER BY j.created_at DESC
+		 LIMIT $1`,
+		limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanJobRows(rows)
+}
+
 func (s *Store) GetJobEmbedding(ctx context.Context, jobID uuid.UUID) (*pgvector.Vector, error) {
 	var v *pgvector.Vector
 	err := s.Pool.QueryRow(ctx, `SELECT job_embedding FROM jobs WHERE id = $1`, jobID).Scan(&v)

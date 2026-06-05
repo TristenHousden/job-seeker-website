@@ -187,11 +187,12 @@ def insert_job(cur: psycopg.Cursor, company_id: str, entry: dict) -> None:
         INSERT INTO jobs (
             company_id, standard_title_id, title, description,
             required_education, required_skills, years_of_experience, mode,
-            location_name, latitude, longitude
+            location_name, latitude, longitude, job_embedding
         ) VALUES (
             %s, %s, %s, %s,
             %s::education_level, %s, %s, %s::work_mode,
-            %s, %s, %s
+            %s, %s, %s,
+            (SELECT title_embedding FROM standard_job_titles WHERE id = %s)
         )
         """,
         (
@@ -206,8 +207,24 @@ def insert_job(cur: psycopg.Cursor, company_id: str, entry: dict) -> None:
             location,
             lat,
             lng,
+            standard_title_id,
         ),
     )
+
+
+def backfill_job_embeddings(cur: psycopg.Cursor) -> int:
+    """Copy standard title embeddings onto jobs missing job_embedding."""
+    cur.execute(
+        """
+        UPDATE jobs j
+        SET job_embedding = s.title_embedding
+        FROM standard_job_titles s
+        WHERE j.standard_title_id = s.id
+          AND j.job_embedding IS NULL
+          AND s.title_embedding IS NOT NULL
+        """
+    )
+    return cur.rowcount
 
 
 def load_entries(path: Path) -> list[dict]:
@@ -273,7 +290,11 @@ def seed(
                 print(f"Seeded job: {title} @ {company_name} ({email})")
 
         if not dry_run:
+            with conn.cursor() as cur:
+                backfilled = backfill_job_embeddings(cur)
             conn.commit()
+            if backfilled:
+                print(f"Backfilled job_embedding on {backfilled} job(s).")
 
     print(f"Done. inserted={inserted}, skipped={skipped}")
     if inserted and not dry_run:
