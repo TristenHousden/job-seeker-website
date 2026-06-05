@@ -1011,11 +1011,12 @@ function setupCandidateDashboardControls() {
     const runSearch = () => {
         const q = searchJobsInput?.value.trim();
         const keyword = searchLocationInput?.value.trim();
+        const oldFilters = window.jobFilters || {};
         window.jobFilters = {};
         if (q) window.jobFilters.q = q;
         if (keyword) window.jobFilters.keyword = keyword;
-        if (window.jobFilters.workMode) {
-            /* keep modal filter */
+        if (oldFilters.workMode) {
+            window.jobFilters.workMode = oldFilters.workMode;
         }
         renderJobsGrid();
     };
@@ -1053,8 +1054,16 @@ function setupCandidateDashboardControls() {
         window.jobFilters = window.jobFilters || {};
         const location = document.getElementById('filterLocation')?.value.trim();
         const workMode = document.getElementById('filterWorkMode')?.value;
-        if (location) window.jobFilters.keyword = location;
-        if (workMode) window.jobFilters.workMode = workMode;
+        if (location) {
+            window.jobFilters.keyword = location;
+        } else {
+            delete window.jobFilters.keyword;
+        }
+        if (workMode) {
+            window.jobFilters.workMode = workMode;
+        } else {
+            delete window.jobFilters.workMode;
+        }
         closeJobFilter();
         renderJobsGrid();
     });
@@ -1134,8 +1143,16 @@ function buildJobSearchParams() {
     const params = { ...(window.jobFilters || {}) };
     const q = document.getElementById('searchJobs')?.value.trim();
     const keyword = document.getElementById('searchLocation')?.value.trim();
-    if (q) params.q = q;
-    if (keyword) params.keyword = keyword;
+    if (q) {
+        params.q = q;
+    } else {
+        delete params.q;
+    }
+    if (keyword) {
+        params.keyword = keyword;
+    } else {
+        delete params.keyword;
+    }
     return params;
 }
 
@@ -1143,8 +1160,16 @@ function buildEmployerCandidateSearchParams() {
     const params = { ...(window.candidateFilters || {}) };
     const q = document.getElementById('searchCandidates')?.value.trim();
     const skills = document.getElementById('searchSkills')?.value.trim();
-    if (q) params.q = q;
-    if (skills) params.skills = skills;
+    if (q) {
+        params.q = q;
+    } else {
+        delete params.q;
+    }
+    if (skills) {
+        params.skills = skills;
+    } else {
+        delete params.skills;
+    }
     return params;
 }
 
@@ -1339,7 +1364,11 @@ function setupEmployerDashboardControls() {
     applyCandidateFiltersBtn?.addEventListener('click', () => {
         window.candidateFilters = window.candidateFilters || {};
         const skillsRaw = document.getElementById('candidateFilterSkills')?.value.trim();
-        if (skillsRaw) window.candidateFilters.skills = skillsRaw;
+        if (skillsRaw) {
+            window.candidateFilters.skills = skillsRaw;
+        } else {
+            delete window.candidateFilters.skills;
+        }
         window._candidateLocationFilter =
             document.getElementById('candidateFilterLocation')?.value.trim().toLowerCase() || '';
         closeCandidateFilter();
@@ -1810,6 +1839,10 @@ function setupProfileEditHandlers(role) {
                     window._candidateProfile.yearsOfExperience = parseInt(value, 10) || 0;
                 } else {
                     window._candidateProfile[field] = value;
+                    if (field === 'locationName') {
+                        delete window._candidateProfile.latitude;
+                        delete window._candidateProfile.longitude;
+                    }
                 }
                 await profileAPI.updateCandidate(window._candidateProfile);
                 localStorage.setItem('candidateProfile', JSON.stringify(window._candidateProfile));
