@@ -72,11 +72,10 @@ func main() {
 		log.Fatalf("auth: %v", err)
 	}
 
-	embed := embedding.New(
-		os.Getenv("EMBEDDING_BASE_URL"),
-		os.Getenv("EMBEDDING_MODEL"),
-		os.Getenv("EMBEDDING_API_KEY"),
-	)
+	emb, err := embedding.NewFromEnv()
+	if err != nil {
+		log.Fatalf("embedding: %v", err)
+	}
 	geo := geocoding.New(os.Getenv("GEOAPIFY_API_KEY"))
 
 	uploadDir := os.Getenv("UPLOAD_DIR")
@@ -85,7 +84,7 @@ func main() {
 	}
 
 	st := store.New(pool)
-	srv := handlers.NewServer(st, authSvc, embed, geo, uploadDir)
+	srv := handlers.NewServer(st, authSvc, emb, geo, uploadDir)
 	router := newRouter(srv, authSvc, uploadDir)
 
 	addr := fmt.Sprintf(":%s", port)

@@ -424,6 +424,10 @@ paths:
           in: query
           description: Radius in KM for geo search
           schema: { type: integer, default: 50 }
+        - name: limit
+          in: query
+          description: Max results to return. Free users are always capped at 10 (this parameter is ignored). Premium users default to 200 when omitted; may request a higher limit for more results.
+          schema: { type: integer }
       responses:
         '200':
           description: List of matching jobs

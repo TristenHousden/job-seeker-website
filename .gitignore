@@ -1,5 +1,6 @@
 frontend/node_modules
 .env
+backend/models/
 *.swp
 backend/tmp/
 backend/uploads/

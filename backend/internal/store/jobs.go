@@ -45,6 +45,7 @@ type JobSearchParams struct {
 	Lat           *float64
 	Lng           *float64
 	RadiusKm      int
+	Limit         *int
 }
 
 type JobInput struct {
@@ -209,6 +210,10 @@ func (s *Store) SearchJobs(ctx context.Context, p JobSearchParams) ([]JobRow, er
 		b.WriteString(fmt.Sprintf(` ORDER BY earth_distance(ll_to_earth($%d, $%d), ll_to_earth(j.latitude, j.longitude)) ASC`, n-3, n-2))
 	} else {
 		b.WriteString(` ORDER BY j.created_at DESC`)
+	}
+
+	if p.Limit != nil {
+		fmt.Fprintf(&b, ` LIMIT %d`, *p.Limit)
 	}
 
 	rows, err := s.Pool.Query(ctx, b.String(), args...)
